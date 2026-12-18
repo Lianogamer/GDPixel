@@ -1,0 +1,124 @@
+﻿@tool
+class_name GDPixelOverlay
+extends ColorRect
+
+## Screen/area pixelation overlay.
+## - full_screen = true: pixelates the whole screen behind it.
+## - full_screen = false: pixelates only this rect's area.
+##
+## Tip: place under a CanvasLayer for reliable full-screen coverage.
+
+const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_screen.gdshader")
+
+@export_group("Pixelation")
+## Pixel block size in screen pixels.
+@export_range(1.0, 128.0, 1.0) var pixel_size: float = 4.0:
+	set(v):
+		pixel_size = v
+		_sync()
+
+## Color quantization per channel (0 = off). Example: 16 / 32 for retro.
+@export_range(0, 256, 1) var color_steps: int = 0:
+	set(v):
+		color_steps = v
+		_sync()
+
+## Ordered dithering amount (0 = off). Best with color_steps.
+@export_range(0.0, 1.0, 0.01) var dither: float = 0.0:
+	set(v):
+		dither = v
+		_sync()
+
+## Blend between original (0) and pixelated (1).
+@export_range(0.0, 1.0, 0.01) var mix_amount: float = 1.0:
+	set(v):
+		mix_amount = v
+		_sync()
+
+@export_group("Color / Look")
+@export_range(0.0, 3.0, 0.01) var contrast: float = 1.0:
+	set(v):
+		contrast = v
+		_sync()
+
+@export_range(-1.0, 1.0, 0.01) var brightness: float = 0.0:
+	set(v):
+		brightness = v
+		_sync()
+
+@export_range(0.0, 3.0, 0.01) var saturation: float = 1.0:
+	set(v):
+		saturation = v
+		_sync()
+
+@export_range(0.0, 1.0, 0.01) var scanline_strength: float = 0.0:
+	set(v):
+		scanline_strength = v
+		_sync()
+
+@export_group("Layout")
+## Fill the full viewport automatically.
+@export var full_screen: bool = true:
+	set(v):
+		full_screen = v
+		_apply_layout()
+
+## Ignore mouse input (recommended for overlays).
+@export var ignore_mouse: bool = true:
+	set(v):
+		ignore_mouse = v
+		mouse_filter = Control.MOUSE_FILTER_IGNORE if ignore_mouse else Control.MOUSE_FILTER_STOP
+
+@export_group("State")
+@export var enabled: bool = true:
+	set(v):
+		enabled = v
+		visible = enabled
+
+
+func _init() -> void:
+	color = Color.WHITE
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _ready() -> void:
+	_ensure_material()
+	_apply_layout()
+	_sync()
+	visible = enabled
+
+
+func _ensure_material() -> void:
+	var sm := material as ShaderMaterial
+	if sm == null or sm.shader != SHADER_SCREEN:
+		sm = ShaderMaterial.new()
+		sm.shader = SHADER_SCREEN
+		material = sm
+
+
+func _apply_layout() -> void:
+	if not is_inside_tree():
+		return
+	if full_screen:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		set_offsets_preset(Control.PRESET_FULL_RECT)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+
+func _sync() -> void:
+	var sm := material as ShaderMaterial
+	if sm == null:
+		return
+	sm.set_shader_parameter("pixel_size", pixel_size)
+	sm.set_shader_parameter("color_steps", color_steps)
+	sm.set_shader_parameter("dither", dither)
+	sm.set_shader_parameter("mix_amount", mix_amount)
+	sm.set_shader_parameter("contrast", contrast)
+	sm.set_shader_parameter("brightness", brightness)
+	sm.set_shader_parameter("saturation", saturation)
+	sm.set_shader_parameter("scanline_strength", scanline_strength)
+
+
+func set_enabled(v: bool) -> void:
+	enabled = v

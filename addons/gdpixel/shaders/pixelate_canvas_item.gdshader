@@ -1,0 +1,78 @@
+﻿shader_type canvas_item;
+
+## Pixelate this object's own texture (not the screen behind it).
+## Apply as a material to any CanvasItem (Sprite2D, TextureRect, AnimatedSprite2D, etc.).
+
+## Size of one pixel block in texture pixels.
+uniform float pixel_size : hint_range(1.0, 128.0, 1.0) = 4.0;
+
+## Reduce colors per channel (0 = off).
+uniform int color_steps : hint_range(0, 256) = 0;
+
+## Dithering amount (0 = off). Only visible when color_steps > 0.
+uniform float dither : hint_range(0.0, 1.0) = 0.0;
+
+## Mix between original and pixelated (1 = fully pixelated).
+uniform float mix_amount : hint_range(0.0, 1.0) = 1.0;
+
+## Contrast adjustment (1 = unchanged).
+uniform float contrast : hint_range(0.0, 3.0, 0.01) = 1.0;
+
+## Brightness adjustment (0 = unchanged).
+uniform float brightness : hint_range(-1.0, 1.0, 0.01) = 0.0;
+
+## Saturation adjustment (1 = unchanged).
+uniform float saturation : hint_range(0.0, 3.0, 0.01) = 1.0;
+
+## Simple scanline darkening (0 = off).
+uniform float scanline_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
+
+float bayer4(vec2 p) {
+	int x = int(mod(p.x, 4.0));
+	int y = int(mod(p.y, 4.0));
+	int v = 0;
+	if (y == 0) {
+		if (x == 0) v = 0; else if (x == 1) v = 8; else if (x == 2) v = 2; else v = 10;
+	} else if (y == 1) {
+		if (x == 0) v = 12; else if (x == 1) v = 4; else if (x == 2) v = 14; else v = 6;
+	} else if (y == 2) {
+		if (x == 0) v = 3; else if (x == 1) v = 11; else if (x == 2) v = 1; else v = 9;
+	} else {
+		if (x == 0) v = 15; else if (x == 1) v = 7; else if (x == 2) v = 13; else v = 5;
+	}
+	return (float(v) / 16.0) - 0.5;
+}
+
+vec3 apply_color_adjust(vec3 c) {
+	c = (c - 0.5) * contrast + 0.5 + brightness;
+	float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	c = mix(vec3(luma), c, saturation);
+	return clamp(c, vec3(0.0), vec3(1.0));
+}
+
+void fragment() {
+	vec4 modulate = COLOR;
+	vec2 tex_size = vec2(textureSize(TEXTURE, 0));
+	vec2 px = max(pixel_size, 1.0) / max(tex_size, vec2(1.0));
+
+	vec2 snapped_uv = floor(UV / px) * px + px * 0.5;
+	snapped_uv = clamp(snapped_uv, vec2(0.001), vec2(0.999));
+
+	vec4 col = texture(TEXTURE, snapped_uv);
+
+	if (color_steps > 0) {
+		float steps = float(color_steps);
+		float d = (dither > 0.0) ? bayer4(FRAGCOORD.xy) * dither : 0.0;
+		col.rgb = floor(clamp(col.rgb + d / steps, vec3(0.0), vec3(1.0)) * steps) / steps;
+	}
+
+	col.rgb = apply_color_adjust(col.rgb);
+
+	if (scanline_strength > 0.0) {
+		float line = mod(floor(FRAGCOORD.y), 2.0);
+		col.rgb *= 1.0 - (line * scanline_strength * 0.25);
+	}
+
+	vec4 original = texture(TEXTURE, UV);
+	COLOR = mix(original, col, mix_amount) * modulate;
+}

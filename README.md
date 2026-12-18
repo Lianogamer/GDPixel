@@ -1,0 +1,141 @@
+﻿# GDPixel
+
+Simple, universal **Godot 4** pixelation addon for 3D scenes, 3D objects, 2D objects, full screen, and screen regions (Megabonk-style friendly).
+
+Einfacher Godot-4-Pixelator für **alles**:
+- ganze 3D-Szenen (Megabonk-Look)
+- einzelne 3D-Objekte
+- einzelne 2D-Objekte (Sprites/UI)
+- ganzen Screen oder nur einen Screen-Bereich
+
+## Installation
+
+1. `addons/gdpixel` in dein Projekt nach `res://addons/gdpixel` kopieren.
+2. In Godot aktivieren: `Project -> Project Settings -> Plugins -> GDPixel`.
+
+---
+
+## Schnellstart (einfachste Nutzung)
+
+### 1) Einzelnes 3D-Objekt pixelieren (am einfachsten)
+
+1. `GDPixel`-Node als **Child** von deinem `MeshInstance3D` hinzufügen.
+2. Fertig.
+
+`GDPixel` erkennt das Mesh automatisch und wendet den 3D-Pixel-Shader an.
+
+Wichtige Settings dafür:
+- `pixel_resolution_3d` – Textur/UV-Pixelung (kleiner = gröber)
+- `vertex_snap` – chunky Retro/Megabonk-Silhouette (z. B. `160` bis `320`, `0` = aus)
+- `color_steps` – Farb-Quantisierung (z. B. `24`, `0` = aus)
+- `dither` – Dithering
+- `apply_to_children` – auch alle Mesh-Kinder pixelieren
+
+### 2) Mehrere 3D-Objekte auf einmal pixelieren
+
+- `GDPixel` als Child auf einen Parent-Node (z. B. `Node3D`) legen.
+- `apply_to_children = true` (Default) lässt alle `MeshInstance3D`-Kinder automatisch pixelieren.
+
+### 3) Einzelnes 2D-Objekt pixelieren
+
+1. `GDPixel`-Node als **Child** von `Sprite2D`, `TextureRect` o. ä. hinzufügen.
+2. Fertig.
+
+Wichtige Settings:
+- `pixel_size`
+- `color_steps`
+- `dither`
+- `contrast` / `brightness` / `saturation`
+- `scanline_strength`
+
+### 4) Ganzen Screen pixelieren
+
+Option A (Overlay-Node, sehr direkt):
+1. `GDPixelOverlay` in die Szene ziehen (am besten unter `CanvasLayer`).
+2. `full_screen = true` lassen.
+
+Option B (universell):
+1. `GDPixel` in die Szene setzen.
+2. `mode = SCREEN` wählen.
+
+### 5) Nur einen Screen-Bereich pixelieren
+
+1. `GDPixelOverlay` hinzufügen.
+2. `full_screen = false`.
+3. Rect-Position/Größe auf den gewünschten Bereich setzen.
+
+So wird nur der Bereich hinter dem Overlay pixeliert.
+
+### 6) Echter Megabonk-Look für komplette 3D-Szene (empfohlen)
+
+Für den „richtigen“ Low-Res-3D-Look (wie Megabonk) ist ein Low-Res-Viewport am besten:
+
+1. `GDPixelScene3D` in die Szene ziehen.
+2. Auf Full Rect setzen.
+3. `Camera3D`, Licht, Welt/Objekte als Kinder hinzufügen.
+   - zur Laufzeit werden sie automatisch in den internen `PixelViewport` verschoben.
+4. `pixel_size` setzen (z. B. `3` bis `6`).
+
+Vorteil: 3D wird chunky gerendert, UI außerhalb von `GDPixelScene3D` bleibt scharf.
+
+---
+
+## Nodes
+
+### `GDPixel` (universell, einfach)
+Ein Node zum „Dranhängen“. Funktioniert für:
+- `MeshInstance3D` / 3D-Objekt-Hierarchien (`OBJECT_3D`)
+- `CanvasItem` / 2D-Objekte (`CANVAS_ITEM`)
+- Screen-Overlay (`SCREEN`)
+- `AUTO` erkennt das Ziel automatisch
+
+Praktische Properties:
+- `target` (optional, sonst Parent)
+- `mode`
+- `pixel_size`
+- `pixel_resolution_3d`
+- `vertex_snap`
+- `color_steps`
+- `dither`
+- `mix_amount`
+- `contrast`, `brightness`, `saturation`, `scanline_strength`
+- `apply_to_children`, `include_self`
+- `preserve_material`
+- `enabled`
+
+### `GDPixelOverlay` (Screen / Bereich)
+- `full_screen`
+- `pixel_size`, `color_steps`, `dither`, `mix_amount`
+- `contrast`, `brightness`, `saturation`, `scanline_strength`
+- `enabled`
+
+### `GDPixelScene3D` (Megabonk 3D-Viewport)
+- `pixel_size` (Low-Res-Stärke)
+- `fixed_height` (alternative feste Zielhöhe)
+- `nearest_filter`
+- `disable_3d_antialiasing`
+- `transparent_bg`
+- `update_mode`
+
+---
+
+## Shader (manuell nutzbar)
+
+- `res://addons/gdpixel/shaders/pixelate_screen.gdshader` (Screen/Bereich)
+- `res://addons/gdpixel/shaders/pixelate_canvas_item.gdshader` (2D-Objekt)
+- `res://addons/gdpixel/shaders/pixelate_3d.gdshader` (3D-Objekt)
+
+## Wann welches Tool?
+
+- **Einzelnes 3D-Objekt schnell pixelieren:** `GDPixel` als Child ans Mesh
+- **Viele 3D-Objekte pixelieren:** `GDPixel` auf Parent oder `GDPixelScene3D`
+- **Komplette 3D-Szene im Megabonk-Look:** `GDPixelScene3D` (beste Option)
+- **Einzelnes 2D-Objekt:** `GDPixel` als Child oder `pixelate_canvas_item.gdshader`
+- **Ganzer Screen / nur Bereich:** `GDPixelOverlay`
+
+## Hinweise
+
+- Godot 4 Addon.
+- Für den echten Megabonk-Look bei 3D ist `GDPixelScene3D` (Low-Res-Render) meist besser als nur Material-UV-Pixelung.
+- Für crisp Pixel `nearest_filter` aktiv lassen.
+- Bei 3D-Material-Pixelung mit bestehenden Materialien versucht `GDPixel`, Albedo/Farbe/Roughness/Metallic/Emission zu übernehmen (`preserve_material`).

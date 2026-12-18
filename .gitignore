@@ -1,0 +1,13 @@
+﻿# Godot
+.godot/
+.import/
+*.import
+*.tmp
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Editors
+.vscode/
+.idea/

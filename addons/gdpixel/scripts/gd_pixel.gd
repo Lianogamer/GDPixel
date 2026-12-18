@@ -1,0 +1,509 @@
+﻿@tool
+class_name GDPixel
+extends Node
+
+## Universal pixelation component.
+##
+## How to use (easy mode):
+##   - Add as a child of a MeshInstance3D  -> pixelates that 3D object.
+##   - Add as a child of a Sprite2D/CanvasItem -> pixelates that 2D object.
+##   - Add anywhere and set mode to SCREEN -> creates a full-screen/area overlay.
+##
+## You can also set `target` to point at any node.
+
+enum Mode {
+	AUTO,        ## Detect from target/parent.
+	SCREEN,      ## Full-screen or area post-process overlay.
+	CANVAS_ITEM, ## Pixelate a 2D CanvasItem's texture.
+	OBJECT_3D,   ## Pixelate a 3D MeshInstance3D (material shader).
+}
+
+const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_screen.gdshader")
+const SHADER_CANVAS: Shader = preload("res://addons/gdpixel/shaders/pixelate_canvas_item.gdshader")
+const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdshader")
+
+@export_group("Target")
+## What to pixelate. AUTO detects from the parent/target.
+@export var mode: Mode = Mode.AUTO:
+	set(value):
+		mode = value
+		if is_inside_tree():
+			_rebuild()
+
+## Node to pixelate. Leave empty to use the parent node.
+@export var target: NodePath = NodePath(""):
+	set(value):
+		target = value
+		if is_inside_tree():
+			_rebuild()
+
+## When pixelating a 3D node, also apply to all MeshInstance3D children.
+@export var apply_to_children: bool = true:
+	set(value):
+		apply_to_children = value
+		if is_inside_tree():
+			_rebuild()
+
+## When pixelating a 3D node, include the target itself if it is a MeshInstance3D.
+@export var include_self: bool = true:
+	set(value):
+		include_self = value
+		if is_inside_tree():
+			_rebuild()
+
+@export_group("Pixelation")
+## Pixel block size (screen/2D pixels, or texture grid for 3D UV mode).
+@export_range(1.0, 128.0, 1.0) var pixel_size: float = 4.0:
+	set(value):
+		pixel_size = value
+		_sync_all()
+
+## Color quantization steps per channel (0 = off). Lower = more retro.
+@export_range(0, 256, 1) var color_steps: int = 0:
+	set(value):
+		color_steps = value
+		_sync_all()
+
+## Dithering strength (0 = off). Works best with color_steps.
+@export_range(0.0, 1.0, 0.01) var dither: float = 0.0:
+	set(value):
+		dither = value
+		_sync_all()
+
+## Blend between original (0) and pixelated (1).
+@export_range(0.0, 1.0, 0.01) var mix_amount: float = 1.0:
+	set(value):
+		mix_amount = value
+		_sync_all()
+
+@export_group("Color / Look")
+## Contrast adjustment (1 = unchanged).
+@export_range(0.0, 3.0, 0.01) var contrast: float = 1.0:
+	set(value):
+		contrast = value
+		_sync_all()
+
+## Brightness adjustment (0 = unchanged).
+@export_range(-1.0, 1.0, 0.01) var brightness: float = 0.0:
+	set(value):
+		brightness = value
+		_sync_all()
+
+## Saturation adjustment (1 = unchanged).
+@export_range(0.0, 3.0, 0.01) var saturation: float = 1.0:
+	set(value):
+		saturation = value
+		_sync_all()
+
+## Scanline darkening strength (0 = off).
+@export_range(0.0, 1.0, 0.01) var scanline_strength: float = 0.0:
+	set(value):
+		scanline_strength = value
+		_sync_all()
+
+@export_group("3D")
+## Texture snap resolution for 3D objects. Lower = chunkier. 0 disables UV snapping.
+@export_range(0.0, 1024.0, 1.0) var pixel_resolution_3d: float = 128.0:
+	set(value):
+		pixel_resolution_3d = value
+		_sync_all()
+
+## Vertex snap in screen space for chunky PS1/Megabonk silhouette. 0 disables.
+@export_range(0.0, 640.0, 1.0) var vertex_snap: float = 0.0:
+	set(value):
+		vertex_snap = value
+		_sync_all()
+
+## Affine texture warp strength for retro PS1 feel (0 = off).
+@export_range(0.0, 1.0, 0.01) var affine_strength: float = 0.0:
+	set(value):
+		affine_strength = value
+		_sync_all()
+
+## Alpha scissor threshold for cutout materials (0 = disabled).
+@export_range(0.0, 1.0, 0.01) var alpha_scissor: float = 0.0:
+	set(value):
+		alpha_scissor = value
+		_sync_all()
+
+## Preserve original material properties when auto-applying to MeshInstance3D.
+@export var preserve_material: bool = true:
+	set(value):
+		preserve_material = value
+		if is_inside_tree():
+			_rebuild()
+
+## Use material_override (true) or surface override slot 0 (false) for 3D meshes.
+@export var override_all_surfaces: bool = true:
+	set(value):
+		override_all_surfaces = value
+		if is_inside_tree():
+			_rebuild()
+
+@export_group("Screen Overlay")
+## Make the screen overlay cover the full viewport.
+@export var full_screen: bool = true:
+	set(value):
+		full_screen = value
+		_sync_overlay_layout()
+
+## Layer for the screen overlay CanvasLayer.
+@export_range(-128, 128, 1) var overlay_layer: int = 100:
+	set(value):
+		overlay_layer = value
+		_sync_overlay_layout()
+
+## When true, overlay blocks no mouse input.
+@export var overlay_ignore_mouse: bool = true:
+	set(value):
+		overlay_ignore_mouse = value
+		_sync_overlay_layout()
+
+@export_group("State")
+@export var enabled: bool = true:
+	set(value):
+		enabled = value
+		_apply_enabled()
+
+var _overlay_layer_node: CanvasLayer
+var _overlay_rect: ColorRect
+var _overlay_material: ShaderMaterial
+
+# Track materials we applied so we can restore/refresh cleanly.
+var _applied_meshes: Array[Dictionary] = []
+var _applied_canvas_items: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	_rebuild()
+
+
+func _exit_tree() -> void:
+	# Best effort cleanup for runtime-created overlay.
+	_cleanup_overlay()
+	# Do not forcibly restore mesh materials on exit during normal scene teardown;
+	# rebuilding/ready handles state.
+
+
+func _resolve_target() -> Node:
+	if target.is_empty():
+		return get_parent()
+	return get_node_or_null(target)
+
+
+func _resolve_mode() -> Mode:
+	if mode != Mode.AUTO:
+		return mode
+	var t := _resolve_target()
+	if t == null:
+		return Mode.SCREEN
+	if t is MeshInstance3D:
+		return Mode.OBJECT_3D
+	if t is CanvasItem:
+		# A bare Control used as container is ambiguous; treat as screen overlay
+		# only when explicitly requested. For normal CanvasItems, pixelate the item.
+		return Mode.CANVAS_ITEM
+	if t is Node3D:
+		return Mode.OBJECT_3D
+	return Mode.SCREEN
+
+
+func _rebuild() -> void:
+	if not is_inside_tree() and not Engine.is_editor_hint():
+		return
+	_clear_applied_materials()
+	_cleanup_overlay()
+
+	if not enabled:
+		return
+
+	var resolved := _resolve_mode()
+	match resolved:
+		Mode.SCREEN:
+			_build_overlay()
+		Mode.CANVAS_ITEM:
+			_apply_to_canvas_target()
+		Mode.OBJECT_3D:
+			_apply_to_3d_target()
+		_:
+			_build_overlay()
+
+
+func _apply_enabled() -> void:
+	if not is_inside_tree():
+		return
+	# Rebuild is simplest and guarantees clean state.
+	_rebuild()
+
+
+# -------------------------
+# Screen overlay
+# -------------------------
+
+func _build_overlay() -> void:
+	_overlay_material = ShaderMaterial.new()
+	_overlay_material.shader = SHADER_SCREEN
+
+	_overlay_rect = ColorRect.new()
+	_overlay_rect.name = "GDPixelOverlayRect"
+	_overlay_rect.material = _overlay_material
+	_overlay_rect.color = Color.WHITE
+	_overlay_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE if overlay_ignore_mouse else Control.MOUSE_FILTER_PASS
+
+	var t := _resolve_target()
+	if full_screen:
+		_overlay_layer_node = CanvasLayer.new()
+		_overlay_layer_node.name = "GDPixelOverlayLayer"
+		_overlay_layer_node.layer = overlay_layer
+		add_child(_overlay_layer_node)
+		_overlay_layer_node.add_child(_overlay_rect)
+		_overlay_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_overlay_rect.set_offsets_preset(Control.PRESET_FULL_RECT)
+	else:
+		# Area mode: attach rect to target control if possible, else to self as CanvasLayer.
+		if t is Control:
+			(t as Control).add_child(_overlay_rect)
+			_overlay_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+			_overlay_rect.set_offsets_preset(Control.PRESET_FULL_RECT)
+		else:
+			_overlay_layer_node = CanvasLayer.new()
+			_overlay_layer_node.name = "GDPixelOverlayLayer"
+			_overlay_layer_node.layer = overlay_layer
+			add_child(_overlay_layer_node)
+			_overlay_layer_node.add_child(_overlay_rect)
+			_overlay_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	_sync_overlay_layout()
+	_sync_all()
+
+
+func _cleanup_overlay() -> void:
+	if is_instance_valid(_overlay_rect):
+		_overlay_rect.queue_free()
+	_overlay_rect = null
+	if is_instance_valid(_overlay_layer_node):
+		_overlay_layer_node.queue_free()
+	_overlay_layer_node = null
+	_overlay_material = null
+
+
+func _sync_overlay_layout() -> void:
+	if is_instance_valid(_overlay_layer_node):
+		_overlay_layer_node.layer = overlay_layer
+	if is_instance_valid(_overlay_rect):
+		_overlay_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE if overlay_ignore_mouse else Control.MOUSE_FILTER_PASS
+		if full_screen:
+			_overlay_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+			_overlay_rect.set_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+# -------------------------
+# 2D canvas item pixelation
+# -------------------------
+
+func _apply_to_canvas_target() -> void:
+	var t := _resolve_target()
+	if t == null:
+		return
+	if t is CanvasItem:
+		_apply_canvas_material(t as CanvasItem)
+	# Also apply to CanvasItem children when requested.
+	if apply_to_children:
+		for child in _collect_children_recursive(t):
+			if child is CanvasItem and child != t:
+				# Avoid applying to our own overlay rect.
+				if child == _overlay_rect:
+					continue
+				_apply_canvas_material(child as CanvasItem)
+	_sync_all()
+
+
+func _apply_canvas_material(item: CanvasItem) -> void:
+	# Skip controls that are likely containers for overlay internals.
+	if item == _overlay_rect:
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER_CANVAS
+	var prev := item.material
+	item.material = mat
+	_applied_canvas_items.append({
+		"node": item,
+		"material": mat,
+		"previous": prev,
+	})
+
+
+# -------------------------
+# 3D object pixelation
+# -------------------------
+
+func _apply_to_3d_target() -> void:
+	var t := _resolve_target()
+	if t == null:
+		return
+
+	var meshes: Array[MeshInstance3D] = []
+	if include_self and t is MeshInstance3D:
+		meshes.append(t as MeshInstance3D)
+	if apply_to_children:
+		for child in _collect_children_recursive(t):
+			if child is MeshInstance3D:
+				var m := child as MeshInstance3D
+				if not meshes.has(m):
+					meshes.append(m)
+
+	for m in meshes:
+		_apply_3d_material(m)
+
+	_sync_all()
+
+
+func _apply_3d_material(mesh_instance: MeshInstance3D) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER_3D
+
+	var prev_override := mesh_instance.material_override
+	var prev_surface0: Material = null
+	if mesh_instance.mesh != null and mesh_instance.mesh.get_surface_count() > 0:
+		prev_surface0 = mesh_instance.get_surface_override_material(0)
+
+	if preserve_material:
+		_copy_3d_source_properties(mesh_instance, mat, prev_surface0)
+
+	if override_all_surfaces:
+		mesh_instance.material_override = mat
+	else:
+		mesh_instance.set_surface_override_material(0, mat)
+
+	_applied_meshes.append({
+		"node": mesh_instance,
+		"material": mat,
+		"previous_override": prev_override,
+		"previous_surface0": prev_surface0,
+		"override_all": override_all_surfaces,
+	})
+
+
+func _copy_3d_source_properties(mesh_instance: MeshInstance3D, dst: ShaderMaterial, prev_surface0: Material) -> void:
+	var src: Material = prev_surface0
+	if src == null and mesh_instance.mesh != null and mesh_instance.mesh.get_surface_count() > 0:
+		src = mesh_instance.mesh.surface_get_material(0)
+	if src == null:
+		src = mesh_instance.material_override
+
+	if src is StandardMaterial3D:
+		var sm := src as StandardMaterial3D
+		if sm.albedo_texture != null:
+			dst.set_shader_parameter("albedo_texture", sm.albedo_texture)
+		dst.set_shader_parameter("albedo_color", sm.albedo_color)
+		dst.set_shader_parameter("roughness", sm.roughness)
+		dst.set_shader_parameter("metallic", sm.metallic)
+		if sm.emission_enabled:
+			dst.set_shader_parameter("emission_color", sm.emission)
+			dst.set_shader_parameter("emission_energy", sm.emission_energy_multiplier)
+	elif src is ShaderMaterial:
+		var s := src as ShaderMaterial
+		# Best-effort copy of common parameter names.
+		for p in ["albedo_texture", "albedo_color", "roughness", "metallic", "emission_color", "emission_energy"]:
+			var v = s.get_shader_parameter(p)
+			if v != null:
+				dst.set_shader_parameter(p, v)
+
+
+func _clear_applied_materials() -> void:
+	# Restore canvas items.
+	for entry in _applied_canvas_items:
+		var node: Variant = entry.get("node")
+		if is_instance_valid(node) and node is CanvasItem:
+			var prev: Variant = entry.get("previous")
+			(node as CanvasItem).material = prev if prev is Material else null
+	_applied_canvas_items.clear()
+
+	# Restore meshes.
+	for entry in _applied_meshes:
+		var node: Variant = entry.get("node")
+		if is_instance_valid(node) and node is MeshInstance3D:
+			var m := node as MeshInstance3D
+			var override_all: bool = bool(entry.get("override_all", true))
+			var prev_override: Variant = entry.get("previous_override")
+			var prev_surface0: Variant = entry.get("previous_surface0")
+			if override_all:
+				m.material_override = prev_override if prev_override is Material else null
+			else:
+				m.set_surface_override_material(0, prev_surface0 if prev_surface0 is Material else null)
+	_applied_meshes.clear()
+
+
+# -------------------------
+# Sync
+# -------------------------
+
+func _sync_all() -> void:
+	_sync_overlay_material()
+	_sync_canvas_materials()
+	_sync_3d_materials()
+
+
+func _sync_overlay_material() -> void:
+	if _overlay_material == null:
+		return
+	_overlay_material.set_shader_parameter("pixel_size", pixel_size)
+	_overlay_material.set_shader_parameter("color_steps", color_steps)
+	_overlay_material.set_shader_parameter("dither", dither)
+	_overlay_material.set_shader_parameter("mix_amount", mix_amount)
+	_overlay_material.set_shader_parameter("contrast", contrast)
+	_overlay_material.set_shader_parameter("brightness", brightness)
+	_overlay_material.set_shader_parameter("saturation", saturation)
+	_overlay_material.set_shader_parameter("scanline_strength", scanline_strength)
+
+
+func _sync_canvas_materials() -> void:
+	for entry in _applied_canvas_items:
+		var mat: Variant = entry.get("material")
+		if mat is ShaderMaterial:
+			var sm := mat as ShaderMaterial
+			sm.set_shader_parameter("pixel_size", pixel_size)
+			sm.set_shader_parameter("color_steps", color_steps)
+			sm.set_shader_parameter("dither", dither)
+			sm.set_shader_parameter("mix_amount", mix_amount)
+			sm.set_shader_parameter("contrast", contrast)
+			sm.set_shader_parameter("brightness", brightness)
+			sm.set_shader_parameter("saturation", saturation)
+			sm.set_shader_parameter("scanline_strength", scanline_strength)
+
+
+func _sync_3d_materials() -> void:
+	for entry in _applied_3d_materials():
+		var sm := entry as ShaderMaterial
+		sm.set_shader_parameter("pixel_resolution", pixel_resolution_3d)
+		sm.set_shader_parameter("vertex_snap", vertex_snap)
+		sm.set_shader_parameter("color_steps", color_steps)
+		sm.set_shader_parameter("dither", dither)
+		sm.set_shader_parameter("affine_strength", affine_strength)
+		sm.set_shader_parameter("alpha_scissor", alpha_scissor)
+		# Keep albedo/roughness/metallic/emission as captured.
+
+
+func _applied_3d_materials() -> Array:
+	var out: Array = []
+	for entry in _applied_meshes:
+		var mat: Variant = entry.get("material")
+		if mat is ShaderMaterial:
+			out.append(mat)
+	return out
+
+
+func _collect_children_recursive(root: Node) -> Array[Node]:
+	var out: Array[Node] = []
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		for child in cur.get_children():
+			out.append(child)
+			stack.push_back(child)
+	return out
+
+
+## Re-apply pixelation (useful if the target's mesh/material changed at runtime).
+func refresh() -> void:
+	_rebuild()

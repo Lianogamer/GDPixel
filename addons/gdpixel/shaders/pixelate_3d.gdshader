@@ -1,0 +1,98 @@
+﻿shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+
+## Albedo texture (optional). If empty, white is used and albedo_color applies.
+uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_enable;
+uniform vec4 albedo_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+
+## Snap UVs to a texel grid. Higher = more detail, lower = chunkier. 0 disables.
+uniform float pixel_resolution : hint_range(0.0, 1024.0, 1.0) = 128.0;
+
+## Snap vertices in screen space for chunky PS1/Megabonk silhouette. 0 disables.
+uniform float vertex_snap : hint_range(0.0, 640.0, 1.0) = 0.0;
+
+## Reduce colors per channel (0 = off).
+uniform int color_steps : hint_range(0, 256) = 0;
+
+## Dithering amount (0 = off). Best with color_steps.
+uniform float dither : hint_range(0.0, 1.0) = 0.0;
+
+## Roughness / metallic.
+uniform float roughness : hint_range(0.0, 1.0) = 1.0;
+uniform float metallic : hint_range(0.0, 1.0) = 0.0;
+
+## Emission.
+uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform float emission_energy : hint_range(0.0, 16.0, 0.01) = 0.0;
+
+## Alpha scissor threshold (0 = disabled).
+uniform float alpha_scissor : hint_range(0.0, 1.0, 0.01) = 0.0;
+
+## Optional affine-like UV distortion strength for retro look (0 = off).
+uniform float affine_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
+
+varying float v_affine_w;
+
+float bayer4(vec2 p) {
+	int x = int(mod(p.x, 4.0));
+	int y = int(mod(p.y, 4.0));
+	int v = 0;
+	if (y == 0) {
+		if (x == 0) v = 0; else if (x == 1) v = 8; else if (x == 2) v = 2; else v = 10;
+	} else if (y == 1) {
+		if (x == 0) v = 12; else if (x == 1) v = 4; else if (x == 2) v = 14; else v = 6;
+	} else if (y == 2) {
+		if (x == 0) v = 3; else if (x == 1) v = 11; else if (x == 2) v = 1; else v = 9;
+	} else {
+		if (x == 0) v = 15; else if (x == 1) v = 7; else if (x == 2) v = 13; else v = 5;
+	}
+	return (float(v) / 16.0) - 0.5;
+}
+
+void vertex() {
+	vec4 clip = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+
+	if (vertex_snap > 0.0) {
+		vec2 resolution = vec2(vertex_snap);
+		resolution.y = resolution.x * (VIEWPORT_SIZE.y / max(VIEWPORT_SIZE.x, 1.0));
+		clip.xy = floor(clip.xy / clip.w * resolution + 0.5) / resolution * clip.w;
+		POSITION = clip;
+	}
+
+	// Store clip.w for optional affine UV effect.
+	v_affine_w = clip.w;
+}
+
+void fragment() {
+	vec2 uv = UV;
+	if (affine_strength > 0.0) {
+		// Simple affine-ish warp cue by biasing UV with depth.
+		uv = uv * mix(1.0, max(v_affine_w, 0.001), affine_strength * 0.05);
+	}
+
+	if (pixel_resolution > 0.0) {
+		uv = (floor(uv * pixel_resolution) + 0.5) / pixel_resolution;
+	}
+
+	vec4 tex = texture(albedo_texture, uv);
+	vec4 col = tex * albedo_color;
+
+	if (color_steps > 0) {
+		float steps = float(color_steps);
+		float d = (dither > 0.0) ? bayer4(FRAGCOORD.xy) * dither : 0.0;
+		col.rgb = floor(clamp(col.rgb + d / steps, vec3(0.0), vec3(1.0)) * steps) / steps;
+	}
+
+	ALBEDO = col.rgb;
+	ALPHA = col.a;
+	ROUGHNESS = roughness;
+	METALLIC = metallic;
+
+	if (alpha_scissor > 0.0) {
+		ALPHA_SCISSOR_THRESHOLD = alpha_scissor;
+	}
+
+	if (emission_energy > 0.0) {
+		EMISSION = emission_color.rgb * emission_energy;
+	}
+}
