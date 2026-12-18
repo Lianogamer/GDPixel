@@ -78,6 +78,16 @@ Für den „richtigen“ Low-Res-3D-Look (wie Megabonk) ist ein Low-Res-Viewport
 
 Vorteil: 3D wird chunky gerendert, UI außerhalb von `GDPixelScene3D` bleibt scharf.
 
+### 7) Einzelnes 3D-Objekt als echter Low-Res-Render (isoliert)
+
+1. `GDPixelObject3D` in die Szene ziehen.
+2. Dein 3D-Objekt als Child hinzuf?gen (wird zur Laufzeit in den internen Viewport verschoben).
+3. `transparent_bg = true` (Default) f?r Objekt-only Darstellung.
+4. `pixel_size` einstellen.
+5. Optional: `camera_distance`, `camera_height`, `object_rotation_degrees`, `rotation_speed_degrees`.
+
+`GDPixelObject3D` erstellt standardm??ig eine Auto-Kamera und ein Auto-Light (falls keine vorhanden sind).
+
 ---
 
 ## Nodes
@@ -116,6 +126,13 @@ Praktische Properties:
 - `disable_3d_antialiasing`
 - `transparent_bg`
 - `update_mode`
+
+### `GDPixelObject3D` (isoliertes 3D-Objekt, Low-Res-Render)
+- rendert Objekt(e) in eigenem transparentem SubViewport
+- Auto-Kamera + Auto-Light (optional)
+- `pixel_size`, `transparent_bg`, `nearest_filter`
+- `camera_distance`, `camera_height`, `camera_look_at`, `camera_fov`
+- `object_rotation_degrees`, `rotation_speed_degrees`
 
 ---
 
