@@ -16,6 +16,8 @@ Einfacher Godot-4-Pixelator für **alles**:
 ---
 
 ## Schnellstart (einfachste Nutzung)
+**Tipp (am universellsten):** Einen `GDPixel`-Node in die Szene legen und `target_group` (z. B. `pixel`) setzen. Dann bekommen alle Nodes in dieser Gruppe automatisch Pixelation (2D + 3D/GeometryInstance3D).
+
 
 ### 1) Einzelnes 3D-Objekt pixelieren (am einfachsten)
 

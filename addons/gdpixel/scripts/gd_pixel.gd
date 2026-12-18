@@ -37,17 +37,24 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 		if is_inside_tree():
 			_rebuild()
 
-## When pixelating a 3D node, also apply to all MeshInstance3D children.
+## Also apply to matching children (recursive).
 @export var apply_to_children: bool = true:
 	set(value):
 		apply_to_children = value
 		if is_inside_tree():
 			_rebuild()
 
-## When pixelating a 3D node, include the target itself if it is a MeshInstance3D.
+## Include the target node itself (if it matches).
 @export var include_self: bool = true:
 	set(value):
 		include_self = value
+		if is_inside_tree():
+			_rebuild()
+
+## Optional: pixelate all nodes in this group (scene-wide). When set, this is used in addition to target.
+@export var target_group: StringName = &"":
+	set(value):
+		target_group = value
 		if is_inside_tree():
 			_rebuild()
 
@@ -209,11 +216,10 @@ func _resolve_mode() -> Mode:
 	var t := _resolve_target()
 	if t == null:
 		return Mode.SCREEN
-	if t is MeshInstance3D:
+	if t is GeometryInstance3D:
 		return Mode.OBJECT_3D
 	if t is CanvasItem:
-		# A bare Control used as container is ambiguous; treat as screen overlay
-		# only when explicitly requested. For normal CanvasItems, pixelate the item.
+		# For normal CanvasItems, pixelate the item.
 		return Mode.CANVAS_ITEM
 	if t is Node3D:
 		return Mode.OBJECT_3D
@@ -229,16 +235,23 @@ func _rebuild() -> void:
 	if not enabled:
 		return
 
+	# Group mode: apply to all matching nodes in group (can be combined with target).
+	if target_group != &"":
+		_apply_to_group(target_group)
+
 	var resolved := _resolve_mode()
 	match resolved:
 		Mode.SCREEN:
-			_build_overlay()
+			# If a group was used, don't also force a screen overlay unless explicitly requested.
+			if target_group == &"" or mode == Mode.SCREEN:
+				_build_overlay()
 		Mode.CANVAS_ITEM:
 			_apply_to_canvas_target()
 		Mode.OBJECT_3D:
 			_apply_to_3d_target()
 		_:
-			_build_overlay()
+			if target_group == &"":
+				_build_overlay()
 
 
 func _apply_enabled() -> void:
@@ -309,6 +322,23 @@ func _sync_overlay_layout() -> void:
 			_overlay_rect.set_offsets_preset(Control.PRESET_FULL_RECT)
 
 
+func _apply_to_group(group_name: StringName) -> void:
+	var nodes := get_tree().get_nodes_in_group(group_name)
+	for n in nodes:
+		if n is GeometryInstance3D:
+			_apply_3d_material(n as GeometryInstance3D)
+		elif n is CanvasItem and not (n is Control and mode == Mode.SCREEN):
+			# Avoid pixelating our own overlay.
+			if n == _overlay_rect:
+				continue
+			# For Controls in screen workflows, skip unless explicitly canvas mode.
+			if n is Control and mode == Mode.AUTO:
+				# Heuristic: pixelate visible controls/canvasitems that are not containers only? just pixelate.
+				pass
+			_apply_canvas_material(n as CanvasItem)
+	_sync_all()
+
+
 # -------------------------
 # 2D canvas item pixelation
 # -------------------------
@@ -354,41 +384,47 @@ func _apply_to_3d_target() -> void:
 	if t == null:
 		return
 
-	var meshes: Array[MeshInstance3D] = []
-	if include_self and t is MeshInstance3D:
-		meshes.append(t as MeshInstance3D)
+	var nodes: Array[GeometryInstance3D] = []
+	if include_self and t is GeometryInstance3D:
+		nodes.append(t as GeometryInstance3D)
 	if apply_to_children:
 		for child in _collect_children_recursive(t):
-			if child is MeshInstance3D:
-				var m := child as MeshInstance3D
-				if not meshes.has(m):
-					meshes.append(m)
+			if child is GeometryInstance3D:
+				var g := child as GeometryInstance3D
+				if not nodes.has(g):
+					nodes.append(g)
 
-	for m in meshes:
-		_apply_3d_material(m)
+	for g in nodes:
+		_apply_3d_material(g)
 
 	_sync_all()
 
 
-func _apply_3d_material(mesh_instance: MeshInstance3D) -> void:
+func _apply_3d_material(node: GeometryInstance3D) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER_3D
 
-	var prev_override := mesh_instance.material_override
+	var prev_override: Material = node.material_override
 	var prev_surface0: Material = null
-	if mesh_instance.mesh != null and mesh_instance.mesh.get_surface_count() > 0:
-		prev_surface0 = mesh_instance.get_surface_override_material(0)
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			prev_surface0 = mi.get_surface_override_material(0)
 
 	if preserve_material:
-		_copy_3d_source_properties(mesh_instance, mat, prev_surface0)
+		_copy_3d_source_properties(node, mat, prev_surface0)
 
 	if override_all_surfaces:
-		mesh_instance.material_override = mat
+		node.material_override = mat
 	else:
-		mesh_instance.set_surface_override_material(0, mat)
+		# Best effort for mesh instances; other GeometryInstance3D types may ignore surface index.
+		if node is MeshInstance3D:
+			(node as MeshInstance3D).set_surface_override_material(0, mat)
+		else:
+			node.material_override = mat
 
 	_applied_meshes.append({
-		"node": mesh_instance,
+		"node": node,
 		"material": mat,
 		"previous_override": prev_override,
 		"previous_surface0": prev_surface0,
@@ -396,12 +432,14 @@ func _apply_3d_material(mesh_instance: MeshInstance3D) -> void:
 	})
 
 
-func _copy_3d_source_properties(mesh_instance: MeshInstance3D, dst: ShaderMaterial, prev_surface0: Material) -> void:
+func _copy_3d_source_properties(node: GeometryInstance3D, dst: ShaderMaterial, prev_surface0: Material) -> void:
 	var src: Material = prev_surface0
-	if src == null and mesh_instance.mesh != null and mesh_instance.mesh.get_surface_count() > 0:
-		src = mesh_instance.mesh.surface_get_material(0)
+	if src == null and node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			src = mi.mesh.surface_get_material(0)
 	if src == null:
-		src = mesh_instance.material_override
+		src = node.material_override
 
 	if src is StandardMaterial3D:
 		var sm := src as StandardMaterial3D
@@ -431,18 +469,21 @@ func _clear_applied_materials() -> void:
 			(node as CanvasItem).material = prev if prev is Material else null
 	_applied_canvas_items.clear()
 
-	# Restore meshes.
+	# Restore meshes / geometry instances.
 	for entry in _applied_meshes:
-		var node: Variant = entry.get("node")
-		if is_instance_valid(node) and node is MeshInstance3D:
-			var m := node as MeshInstance3D
+		var node_v: Variant = entry.get("node")
+		if is_instance_valid(node_v) and node_v is GeometryInstance3D:
+			var g := node_v as GeometryInstance3D
 			var override_all: bool = bool(entry.get("override_all", true))
 			var prev_override: Variant = entry.get("previous_override")
 			var prev_surface0: Variant = entry.get("previous_surface0")
 			if override_all:
-				m.material_override = prev_override if prev_override is Material else null
+				g.material_override = prev_override if prev_override is Material else null
 			else:
-				m.set_surface_override_material(0, prev_surface0 if prev_surface0 is Material else null)
+				if g is MeshInstance3D:
+					(g as MeshInstance3D).set_surface_override_material(0, prev_surface0 if prev_surface0 is Material else null)
+				else:
+					g.material_override = prev_override if prev_override is Material else null
 	_applied_meshes.clear()
 
 
