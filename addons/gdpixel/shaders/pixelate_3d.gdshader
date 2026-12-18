@@ -31,6 +31,11 @@ uniform float alpha_scissor : hint_range(0.0, 1.0, 0.01) = 0.0;
 ## Optional affine-like UV distortion strength for retro look (0 = off).
 uniform float affine_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
 
+## Optional palette remap (1D palette texture). Uses luminance to pick a color.
+uniform bool use_palette = false;
+uniform sampler2D palette_texture : source_color, filter_nearest;
+uniform int palette_size : hint_range(2, 256) = 16;
+
 varying float v_affine_w;
 
 float bayer4(vec2 p) {
@@ -81,6 +86,13 @@ void fragment() {
 		float steps = float(color_steps);
 		float d = (dither > 0.0) ? bayer4(FRAGCOORD.xy) * dither : 0.0;
 		col.rgb = floor(clamp(col.rgb + d / steps, vec3(0.0), vec3(1.0)) * steps) / steps;
+	}
+
+	if (use_palette) {
+		float lum = dot(col.rgb, vec3(0.2126, 0.7152, 0.0722));
+		float idx = clamp(floor(lum * float(palette_size)), 0.0, float(palette_size - 1));
+		float u = (idx + 0.5) / float(palette_size);
+		col.rgb = texture(palette_texture, vec2(u, 0.5)).rgb;
 	}
 
 	ALBEDO = col.rgb;

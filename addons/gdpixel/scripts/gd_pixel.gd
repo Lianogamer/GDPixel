@@ -101,6 +101,18 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 		scanline_strength = value
 		_sync_all()
 
+## Optional 1D palette texture (luminance-mapped). Leave empty to disable.
+@export var palette_texture: Texture2D:
+	set(value):
+		palette_texture = value
+		_sync_all()
+
+## Number of palette colors to sample from palette_texture.
+@export_range(2, 256, 1) var palette_size: int = 16:
+	set(value):
+		palette_size = value
+		_sync_all()
+
 @export_group("3D")
 ## Texture snap resolution for 3D objects. Lower = chunkier. 0 disables UV snapping.
 @export_range(0.0, 1024.0, 1.0) var pixel_resolution_3d: float = 128.0:
@@ -455,6 +467,9 @@ func _sync_overlay_material() -> void:
 	_overlay_material.set_shader_parameter("brightness", brightness)
 	_overlay_material.set_shader_parameter("saturation", saturation)
 	_overlay_material.set_shader_parameter("scanline_strength", scanline_strength)
+	_overlay_material.set_shader_parameter("use_palette", palette_texture != null)
+	_overlay_material.set_shader_parameter("palette_texture", palette_texture)
+	_overlay_material.set_shader_parameter("palette_size", palette_size)
 
 
 func _sync_canvas_materials() -> void:
@@ -470,6 +485,9 @@ func _sync_canvas_materials() -> void:
 			sm.set_shader_parameter("brightness", brightness)
 			sm.set_shader_parameter("saturation", saturation)
 			sm.set_shader_parameter("scanline_strength", scanline_strength)
+			sm.set_shader_parameter("use_palette", palette_texture != null)
+			sm.set_shader_parameter("palette_texture", palette_texture)
+			sm.set_shader_parameter("palette_size", palette_size)
 
 
 func _sync_3d_materials() -> void:
@@ -481,6 +499,9 @@ func _sync_3d_materials() -> void:
 		sm.set_shader_parameter("dither", dither)
 		sm.set_shader_parameter("affine_strength", affine_strength)
 		sm.set_shader_parameter("alpha_scissor", alpha_scissor)
+		sm.set_shader_parameter("use_palette", palette_texture != null)
+		sm.set_shader_parameter("palette_texture", palette_texture)
+		sm.set_shader_parameter("palette_size", palette_size)
 		# Keep albedo/roughness/metallic/emission as captured.
 
 

@@ -56,8 +56,58 @@ extends SubViewportContainer
 		update_mode = v
 		_apply_viewport_settings()
 
+@export_group("Post Process (optional)")
+## Apply extra canvas post-process on the pixelated output (color steps, scanlines, palette).
+@export var post_process: bool = false:
+	set(v):
+		post_process = v
+		_apply_post_process()
+
+@export_range(0, 256, 1) var color_steps: int = 0:
+	set(v):
+		color_steps = v
+		_sync_post_process()
+
+@export_range(0.0, 1.0, 0.01) var dither: float = 0.0:
+	set(v):
+		dither = v
+		_sync_post_process()
+
+@export_range(0.0, 3.0, 0.01) var contrast: float = 1.0:
+	set(v):
+		contrast = v
+		_sync_post_process()
+
+@export_range(-1.0, 1.0, 0.01) var brightness: float = 0.0:
+	set(v):
+		brightness = v
+		_sync_post_process()
+
+@export_range(0.0, 3.0, 0.01) var saturation: float = 1.0:
+	set(v):
+		saturation = v
+		_sync_post_process()
+
+@export_range(0.0, 1.0, 0.01) var scanline_strength: float = 0.0:
+	set(v):
+		scanline_strength = v
+		_sync_post_process()
+
+@export var palette_texture: Texture2D:
+	set(v):
+		palette_texture = v
+		_sync_post_process()
+
+@export_range(2, 256, 1) var palette_size: int = 16:
+	set(v):
+		palette_size = v
+		_sync_post_process()
+
+const SHADER_CANVAS: Shader = preload("res://addons/gdpixel/shaders/pixelate_canvas_item.gdshader")
+
 var _viewport: SubViewport
 var _own_world: World3D
+var _post_material: ShaderMaterial
 
 
 func _init() -> void:
@@ -73,6 +123,7 @@ func _ready() -> void:
 	_apply_filter()
 	_apply_viewport_settings()
 	_apply_fixed_size()
+	_apply_post_process()
 	resized.connect(_apply_fixed_size)
 
 
@@ -164,3 +215,31 @@ func get_pixel_viewport() -> SubViewport:
 func add_to_pixel_world(node: Node) -> void:
 	_ensure_viewport()
 	_viewport.add_child(node)
+
+
+func _apply_post_process() -> void:
+	if not post_process:
+		material = null
+		_post_material = null
+		return
+	if _post_material == null:
+		_post_material = ShaderMaterial.new()
+		_post_material.shader = SHADER_CANVAS
+	material = _post_material
+	_sync_post_process()
+
+
+func _sync_post_process() -> void:
+	if _post_material == null:
+		return
+	_post_material.set_shader_parameter("pixel_size", 1.0) # viewport already pixelated
+	_post_material.set_shader_parameter("color_steps", color_steps)
+	_post_material.set_shader_parameter("dither", dither)
+	_post_material.set_shader_parameter("mix_amount", 1.0)
+	_post_material.set_shader_parameter("contrast", contrast)
+	_post_material.set_shader_parameter("brightness", brightness)
+	_post_material.set_shader_parameter("saturation", saturation)
+	_post_material.set_shader_parameter("scanline_strength", scanline_strength)
+	_post_material.set_shader_parameter("use_palette", palette_texture != null)
+	_post_material.set_shader_parameter("palette_texture", palette_texture)
+	_post_material.set_shader_parameter("palette_size", palette_size)

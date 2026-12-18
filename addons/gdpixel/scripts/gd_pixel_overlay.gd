@@ -56,6 +56,17 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 		scanline_strength = v
 		_sync()
 
+## Optional 1D palette texture (luminance-mapped).
+@export var palette_texture: Texture2D:
+	set(v):
+		palette_texture = v
+		_sync()
+
+@export_range(2, 256, 1) var palette_size: int = 16:
+	set(v):
+		palette_size = v
+		_sync()
+
 @export_group("Layout")
 ## Fill the full viewport automatically.
 @export var full_screen: bool = true:
@@ -118,6 +129,9 @@ func _sync() -> void:
 	sm.set_shader_parameter("brightness", brightness)
 	sm.set_shader_parameter("saturation", saturation)
 	sm.set_shader_parameter("scanline_strength", scanline_strength)
+	sm.set_shader_parameter("use_palette", palette_texture != null)
+	sm.set_shader_parameter("palette_texture", palette_texture)
+	sm.set_shader_parameter("palette_size", palette_size)
 
 
 func set_enabled(v: bool) -> void:

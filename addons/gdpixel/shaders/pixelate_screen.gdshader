@@ -26,6 +26,11 @@ uniform float saturation : hint_range(0.0, 3.0, 0.01) = 1.0;
 ## Simple scanline darkening (0 = off).
 uniform float scanline_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
 
+## Optional palette remap (1D palette texture). Uses luminance to pick a color.
+uniform bool use_palette = false;
+uniform sampler2D palette_texture : source_color, filter_nearest;
+uniform int palette_size : hint_range(2, 256) = 16;
+
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
 	int y = int(mod(p.y, 4.0));
@@ -65,6 +70,13 @@ void fragment() {
 	}
 
 	col.rgb = apply_color_adjust(col.rgb);
+
+	if (use_palette) {
+		float lum = dot(col.rgb, vec3(0.2126, 0.7152, 0.0722));
+		float idx = clamp(floor(lum * float(palette_size)), 0.0, float(palette_size - 1));
+		float u = (idx + 0.5) / float(palette_size);
+		col.rgb = texture(palette_texture, vec2(u, 0.5)).rgb;
+	}
 
 	if (scanline_strength > 0.0) {
 		float line = mod(floor(FRAGCOORD.y), 2.0);

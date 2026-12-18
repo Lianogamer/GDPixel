@@ -47,6 +47,7 @@ Wichtige Settings:
 - `dither`
 - `contrast` / `brightness` / `saturation`
 - `scanline_strength`
+- `palette_texture` + `palette_size` (optional Palette-Lookup per Luminanz)
 
 ### 4) Ganzen Screen pixelieren
 
