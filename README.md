@@ -49,7 +49,7 @@ Wichtige Settings:
 - `dither`
 - `contrast` / `brightness` / `saturation`
 - `scanline_strength`
-- `palette_texture` + `palette_size` (optional Palette-Lookup per Luminanz)
+- `palette_texture` + `palette_size` + `palette_mode` (Luminanz oder Nearest-RGB Palette-Lookup)
 
 ### 4) Ganzen Screen pixelieren
 
@@ -152,6 +152,12 @@ Praktische Properties:
 - **Komplette 3D-Szene im Megabonk-Look:** `GDPixelScene3D` (beste Option)
 - **Einzelnes 2D-Objekt:** `GDPixel` als Child oder `pixelate_canvas_item.gdshader`
 - **Ganzer Screen / nur Bereich:** `GDPixelOverlay`
+
+## Demos
+
+Im Ordner `demo/`:
+- `demo_screen_overlay.tscn`
+- `demo_megabonk_3d.tscn`
 
 ## Hinweise
 

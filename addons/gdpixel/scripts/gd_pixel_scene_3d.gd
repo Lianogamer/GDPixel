@@ -103,6 +103,12 @@ extends SubViewportContainer
 		palette_size = v
 		_sync_post_process()
 
+## 0 = luminance, 1 = nearest RGB.
+@export_enum("Luminance", "Nearest RGB") var palette_mode: int = 0:
+	set(v):
+		palette_mode = v
+		_sync_post_process()
+
 const SHADER_CANVAS: Shader = preload("res://addons/gdpixel/shaders/pixelate_canvas_item.gdshader")
 
 var _viewport: SubViewport
@@ -243,3 +249,4 @@ func _sync_post_process() -> void:
 	_post_material.set_shader_parameter("use_palette", palette_texture != null)
 	_post_material.set_shader_parameter("palette_texture", palette_texture)
 	_post_material.set_shader_parameter("palette_size", palette_size)
+	_post_material.set_shader_parameter("palette_mode", palette_mode)

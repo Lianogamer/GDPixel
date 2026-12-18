@@ -1,0 +1,46 @@
+﻿[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://addons/gdpixel/scripts/gd_pixel_scene_3d.gd" id="1_scene"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_1"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1"]
+albedo_color = Color(0.9, 0.4, 0.2, 1)
+
+[node name="GDPixelDemo3D" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GDPixelScene3D" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+script = ExtResource("1_scene")
+pixel_size = 4
+nearest_filter = true
+disable_3d_antialiasing = true
+transparent_bg = false
+
+[node name="PixelViewport" type="SubViewport" parent="GDPixelScene3D"]
+handle_input_locally = false
+size = Vector2i(288, 162)
+render_target_update_mode = 4
+
+[node name="Camera3D" type="Camera3D" parent="GDPixelScene3D/PixelViewport"]
+transform = Transform3D(1, 0, 0, 0, 0.866025, 0.5, 0, -0.5, 0.866025, 0, 1.5, 3)
+current = true
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="GDPixelScene3D/PixelViewport"]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 2, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="GDPixelScene3D/PixelViewport"]
+mesh = SubResource("BoxMesh_1")
+surface_material_override/0 = SubResource("StandardMaterial3D_1")

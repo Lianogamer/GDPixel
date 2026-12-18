@@ -67,6 +67,12 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 		palette_size = v
 		_sync()
 
+## Palette mapping mode: 0 = luminance, 1 = nearest RGB.
+@export_enum("Luminance", "Nearest RGB") var palette_mode: int = 0:
+	set(v):
+		palette_mode = v
+		_sync()
+
 @export_group("Layout")
 ## Fill the full viewport automatically.
 @export var full_screen: bool = true:
@@ -132,6 +138,7 @@ func _sync() -> void:
 	sm.set_shader_parameter("use_palette", palette_texture != null)
 	sm.set_shader_parameter("palette_texture", palette_texture)
 	sm.set_shader_parameter("palette_size", palette_size)
+	sm.set_shader_parameter("palette_mode", palette_mode)
 
 
 func set_enabled(v: bool) -> void:

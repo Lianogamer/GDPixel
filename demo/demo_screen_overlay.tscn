@@ -1,0 +1,61 @@
+﻿[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/gdpixel/scripts/gd_pixel_overlay.gd" id="1_overlay"]
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_1"]
+width = 512
+height = 512
+
+[node name="GDPixelDemo2D" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.2, 0.4, 0.8, 1)
+
+[node name="TextureRect" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 80.0
+offset_right = 520.0
+offset_bottom = 480.0
+texture = SubResource("GradientTexture2D_1")
+
+[node name="Label" type="Label" parent="."]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 120.0
+offset_right = 980.0
+offset_bottom = 220.0
+theme_override_font_sizes/font_size = 48
+text = "GDPixel Overlay Demo"
+
+[node name="GDPixelOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_overlay")
+pixel_size = 6.0
+color_steps = 0
+dither = 0.0
+mix_amount = 1.0
+contrast = 1.0
+brightness = 0.0
+saturation = 1.0
+scanline_strength = 0.0
+full_screen = true
+ignore_mouse = true
+enabled = true

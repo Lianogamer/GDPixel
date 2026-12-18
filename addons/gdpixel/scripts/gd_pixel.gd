@@ -120,6 +120,12 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 		palette_size = value
 		_sync_all()
 
+## Palette mapping mode: 0 = luminance, 1 = nearest RGB.
+@export_enum("Luminance", "Nearest RGB") var palette_mode: int = 0:
+	set(value):
+		palette_mode = value
+		_sync_all()
+
 @export_group("3D")
 ## Texture snap resolution for 3D objects. Lower = chunkier. 0 disables UV snapping.
 @export_range(0.0, 1024.0, 1.0) var pixel_resolution_3d: float = 128.0:
@@ -511,6 +517,7 @@ func _sync_overlay_material() -> void:
 	_overlay_material.set_shader_parameter("use_palette", palette_texture != null)
 	_overlay_material.set_shader_parameter("palette_texture", palette_texture)
 	_overlay_material.set_shader_parameter("palette_size", palette_size)
+	_overlay_material.set_shader_parameter("palette_mode", palette_mode)
 
 
 func _sync_canvas_materials() -> void:
@@ -529,6 +536,8 @@ func _sync_canvas_materials() -> void:
 			sm.set_shader_parameter("use_palette", palette_texture != null)
 			sm.set_shader_parameter("palette_texture", palette_texture)
 			sm.set_shader_parameter("palette_size", palette_size)
+		sm.set_shader_parameter("palette_mode", palette_mode)
+			sm.set_shader_parameter("palette_mode", palette_mode)
 
 
 func _sync_3d_materials() -> void:
