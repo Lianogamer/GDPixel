@@ -189,6 +189,14 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 	set(value):
 		drawn_mono = value
 		_sync_all()
+@export_range(0.0, 1.0, 0.01) var drawn_detail: float = 0.35:
+	set(value):
+		drawn_detail = value
+		_sync_all()
+@export_range(0.0, 3.0, 0.01) var drawn_contrast: float = 1.0:
+	set(value):
+		drawn_contrast = value
+		_sync_all()
 
 @export_group("Newspaper Filter")
 @export var newspaper_enabled: bool = false:
@@ -235,6 +243,18 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 	set(value):
 		newspaper_invert = value
 		_sync_all()
+@export_range(0.01, 0.5, 0.01) var newspaper_dot_softness: float = 0.08:
+	set(value):
+		newspaper_dot_softness = value
+		_sync_all()
+@export_range(0.0, 2.0, 0.01) var newspaper_ink_strength: float = 1.0:
+	set(value):
+		newspaper_ink_strength = value
+		_sync_all()
+@export_range(0.0, 1.0, 0.01) var newspaper_background: float = 0.0:
+	set(value):
+		newspaper_background = value
+		_sync_all()
 
 @export_group("Watercolor Filter")
 @export var watercolor_enabled: bool = false:
@@ -264,6 +284,14 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 @export_range(0.0, 3.0, 0.01) var watercolor_saturation: float = 1.15:
 	set(value):
 		watercolor_saturation = value
+		_sync_all()
+@export_range(0.0, 1.0, 0.01) var watercolor_detail: float = 0.35:
+	set(value):
+		watercolor_detail = value
+		_sync_all()
+@export_range(-0.5, 0.5, 0.01) var watercolor_lighten: float = 0.03:
+	set(value):
+		watercolor_lighten = value
 		_sync_all()
 
 @export_group("3D")
@@ -670,6 +698,8 @@ func _sync_overlay_material() -> void:
 	_overlay_material.set_shader_parameter("drawn_wobble", drawn_wobble)
 	_overlay_material.set_shader_parameter("drawn_comic_bands", drawn_comic_bands)
 	_overlay_material.set_shader_parameter("drawn_mono", drawn_mono)
+	_overlay_material.set_shader_parameter("drawn_detail", drawn_detail)
+	_overlay_material.set_shader_parameter("drawn_contrast", drawn_contrast)
 	_overlay_material.set_shader_parameter("newspaper_enabled", newspaper_enabled)
 	_overlay_material.set_shader_parameter("newspaper_strength", newspaper_strength)
 	_overlay_material.set_shader_parameter("newspaper_scale", newspaper_scale)
@@ -678,7 +708,10 @@ func _sync_overlay_material() -> void:
 	_overlay_material.set_shader_parameter("newspaper_paper", newspaper_paper)
 	_overlay_material.set_shader_parameter("newspaper_angle", newspaper_angle)
 	_overlay_material.set_shader_parameter("newspaper_color", newspaper_color)
-	_overlay_material.set_shader_parameter("newspaper_invert", newspaper_invert)	_overlay_material.set_shader_parameter("newspaper_invert", newspaper_invert)
+	_overlay_material.set_shader_parameter("newspaper_invert", newspaper_invert)
+	_overlay_material.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
+	_overlay_material.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
+	_overlay_material.set_shader_parameter("newspaper_background", newspaper_background)	_overlay_material.set_shader_parameter("newspaper_invert", newspaper_invert)
 	_overlay_material.set_shader_parameter("watercolor_enabled", watercolor_enabled)
 	_overlay_material.set_shader_parameter("watercolor_strength", watercolor_strength)
 	_overlay_material.set_shader_parameter("watercolor_bleed", watercolor_bleed)
@@ -686,6 +719,8 @@ func _sync_overlay_material() -> void:
 	_overlay_material.set_shader_parameter("watercolor_grain", watercolor_grain)
 	_overlay_material.set_shader_parameter("watercolor_edge", watercolor_edge)
 	_overlay_material.set_shader_parameter("watercolor_saturation", watercolor_saturation)
+	_overlay_material.set_shader_parameter("watercolor_detail", watercolor_detail)
+	_overlay_material.set_shader_parameter("watercolor_lighten", watercolor_lighten)
 
 
 func _sync_canvas_materials() -> void:
@@ -716,6 +751,8 @@ func _sync_canvas_materials() -> void:
 		sm.set_shader_parameter("drawn_wobble", drawn_wobble)
 		sm.set_shader_parameter("drawn_comic_bands", drawn_comic_bands)
 		sm.set_shader_parameter("drawn_mono", drawn_mono)
+		sm.set_shader_parameter("drawn_detail", drawn_detail)
+		sm.set_shader_parameter("drawn_contrast", drawn_contrast)
 		sm.set_shader_parameter("newspaper_enabled", newspaper_enabled)
 		sm.set_shader_parameter("newspaper_strength", newspaper_strength)
 		sm.set_shader_parameter("newspaper_scale", newspaper_scale)
@@ -724,7 +761,10 @@ func _sync_canvas_materials() -> void:
 		sm.set_shader_parameter("newspaper_paper", newspaper_paper)
 		sm.set_shader_parameter("newspaper_angle", newspaper_angle)
 		sm.set_shader_parameter("newspaper_color", newspaper_color)
-		sm.set_shader_parameter("newspaper_invert", newspaper_invert)		sm.set_shader_parameter("newspaper_invert", newspaper_invert)
+		sm.set_shader_parameter("newspaper_invert", newspaper_invert)
+		sm.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
+		sm.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
+		sm.set_shader_parameter("newspaper_background", newspaper_background)		sm.set_shader_parameter("newspaper_invert", newspaper_invert)
 		sm.set_shader_parameter("watercolor_enabled", watercolor_enabled)
 		sm.set_shader_parameter("watercolor_strength", watercolor_strength)
 		sm.set_shader_parameter("watercolor_bleed", watercolor_bleed)
@@ -732,6 +772,8 @@ func _sync_canvas_materials() -> void:
 		sm.set_shader_parameter("watercolor_grain", watercolor_grain)
 		sm.set_shader_parameter("watercolor_edge", watercolor_edge)
 		sm.set_shader_parameter("watercolor_saturation", watercolor_saturation)
+		sm.set_shader_parameter("watercolor_detail", watercolor_detail)
+		sm.set_shader_parameter("watercolor_lighten", watercolor_lighten)
 			sm.set_shader_parameter("palette_mode", palette_mode)
 			sm.set_shader_parameter("drawn_enabled", drawn_enabled)
 			sm.set_shader_parameter("drawn_mode", drawn_mode)
@@ -745,6 +787,8 @@ func _sync_canvas_materials() -> void:
 			sm.set_shader_parameter("drawn_wobble", drawn_wobble)
 			sm.set_shader_parameter("drawn_comic_bands", drawn_comic_bands)
 			sm.set_shader_parameter("drawn_mono", drawn_mono)
+			sm.set_shader_parameter("drawn_detail", drawn_detail)
+			sm.set_shader_parameter("drawn_contrast", drawn_contrast)
 			sm.set_shader_parameter("newspaper_enabled", newspaper_enabled)
 			sm.set_shader_parameter("newspaper_strength", newspaper_strength)
 			sm.set_shader_parameter("newspaper_scale", newspaper_scale)
@@ -753,7 +797,10 @@ func _sync_canvas_materials() -> void:
 			sm.set_shader_parameter("newspaper_paper", newspaper_paper)
 			sm.set_shader_parameter("newspaper_angle", newspaper_angle)
 			sm.set_shader_parameter("newspaper_color", newspaper_color)
-			sm.set_shader_parameter("newspaper_invert", newspaper_invert)			sm.set_shader_parameter("newspaper_invert", newspaper_invert)
+			sm.set_shader_parameter("newspaper_invert", newspaper_invert)
+			sm.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
+			sm.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
+			sm.set_shader_parameter("newspaper_background", newspaper_background)			sm.set_shader_parameter("newspaper_invert", newspaper_invert)
 			sm.set_shader_parameter("watercolor_enabled", watercolor_enabled)
 			sm.set_shader_parameter("watercolor_strength", watercolor_strength)
 			sm.set_shader_parameter("watercolor_bleed", watercolor_bleed)
@@ -761,6 +808,8 @@ func _sync_canvas_materials() -> void:
 			sm.set_shader_parameter("watercolor_grain", watercolor_grain)
 			sm.set_shader_parameter("watercolor_edge", watercolor_edge)
 			sm.set_shader_parameter("watercolor_saturation", watercolor_saturation)
+			sm.set_shader_parameter("watercolor_detail", watercolor_detail)
+			sm.set_shader_parameter("watercolor_lighten", watercolor_lighten)
 
 
 func _sync_3d_materials() -> void:

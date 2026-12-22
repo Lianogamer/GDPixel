@@ -48,6 +48,8 @@ uniform float drawn_edge_threshold : hint_range(0.0, 1.0, 0.01) = 0.15;
 uniform float drawn_wobble : hint_range(0.0, 4.0, 0.05) = 0.6;
 uniform int drawn_comic_bands : hint_range(2, 12) = 4;
 uniform bool drawn_mono = false;
+uniform float drawn_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
+uniform float drawn_contrast : hint_range(0.0, 3.0, 0.01) = 1.0;
 
 @export_group("Newspaper Filter")
 uniform bool newspaper_enabled = false;
@@ -59,6 +61,9 @@ uniform float newspaper_paper : hint_range(0.0, 1.0, 0.01) = 0.15;
 uniform float newspaper_angle : hint_range(0.0, 3.14159, 0.01) = 0.52;
 uniform bool newspaper_color = false;
 uniform bool newspaper_invert = false;
+uniform float newspaper_dot_softness : hint_range(0.01, 0.5, 0.01) = 0.08;
+uniform float newspaper_ink_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
+uniform float newspaper_background : hint_range(0.0, 1.0, 0.01) = 0.0;
 
 @export_group("Watercolor Filter")
 uniform bool watercolor_enabled = false;
@@ -68,6 +73,8 @@ uniform float watercolor_paper : hint_range(0.0, 1.0, 0.01) = 0.25;
 uniform float watercolor_grain : hint_range(0.0, 1.0, 0.01) = 0.08;
 uniform float watercolor_edge : hint_range(0.0, 2.0, 0.01) = 0.6;
 uniform float watercolor_saturation : hint_range(0.0, 3.0, 0.01) = 1.15;
+uniform float watercolor_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
+uniform float watercolor_lighten : hint_range(-0.5, 0.5, 0.01) = 0.03;
 
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -214,14 +221,15 @@ void fragment() {
 		vec2 grid = fract(uvp) - 0.5;
 		float dist = length(grid);
 		float radius = (1.0 - lum) * 0.65 * newspaper_contrast;
-		float dot_mask = smoothstep(radius, radius - 0.08, dist);
+		float dot_mask = smoothstep(radius, radius - newspaper_dot_softness, dist);
 		vec3 paper_col = vec3(0.96, 0.95, 0.92);
 		vec3 ink_col = newspaper_color ? final_rgb : vec3(0.08, 0.08, 0.08);
 		if (newspaper_invert) { paper_col = vec3(0.1); ink_col = vec3(0.95) - ink_col * 0.2; }
 		vec3 news = mix(paper_col, ink_col, dot_mask);
 		vec3 mono_base = vec3(lum);
 		vec3 toned = mix(final_rgb, mono_base, clamp(newspaper_mono, 0.0, 1.0));
-		vec3 news_mix = mix(toned, news * (0.7 + toned * 0.6), 0.85);
+		vec3 news_mix = mix(toned, news * (0.7 + toned * 0.6), clamp(0.85 * newspaper_ink_strength, 0.0, 1.5));
+		news_mix = mix(news_mix, paper_col, newspaper_background * 0.25);
 		news_mix = mix(news_mix, paper_col * toned, newspaper_paper * 0.15);
 		final_rgb = mix(final_rgb, clamp(news_mix, vec3(0.0), vec3(1.0)), clamp(newspaper_strength, 0.0, 1.0));
 	}
@@ -244,6 +252,8 @@ void fragment() {
 		float paperw = 1.0 - (hash21(FRAGCOORD.xy * 0.7) - 0.5) * watercolor_paper * 0.35;
 		bleed *= paperw;
 		bleed += (hash21(FRAGCOORD.xy + 13.1) - 0.5) * watercolor_grain * 0.15;
+		bleed += watercolor_lighten;
+		bleed = mix(bleed, final_rgb, watercolor_detail * 0.3);
 		final_rgb = mix(final_rgb, clamp(bleed, vec3(0.0), vec3(1.0)), clamp(watercolor_strength, 0.0, 1.0));
 	}
 

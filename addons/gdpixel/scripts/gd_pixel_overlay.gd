@@ -130,6 +130,14 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 	set(v):
 		drawn_mono = v
 		_sync()
+@export_range(0.0, 1.0, 0.01) var drawn_detail: float = 0.35:
+	set(v):
+		drawn_detail = v
+		_sync()
+@export_range(0.0, 3.0, 0.01) var drawn_contrast: float = 1.0:
+	set(v):
+		drawn_contrast = v
+		_sync()
 
 @export_group("Newspaper Filter")
 @export var newspaper_enabled: bool = false:
@@ -168,6 +176,18 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 	set(v):
 		newspaper_invert = v
 		_sync()
+@export_range(0.01, 0.5, 0.01) var newspaper_dot_softness: float = 0.08:
+	set(v):
+		newspaper_dot_softness = v
+		_sync()
+@export_range(0.0, 2.0, 0.01) var newspaper_ink_strength: float = 1.0:
+	set(v):
+		newspaper_ink_strength = v
+		_sync()
+@export_range(0.0, 1.0, 0.01) var newspaper_background: float = 0.0:
+	set(v):
+		newspaper_background = v
+		_sync()
 
 @export_group("Watercolor Filter")
 @export var watercolor_enabled: bool = false:
@@ -197,6 +217,14 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 @export_range(0.0, 3.0, 0.01) var watercolor_saturation: float = 1.15:
 	set(v):
 		watercolor_saturation = v
+		_sync()
+@export_range(0.0, 1.0, 0.01) var watercolor_detail: float = 0.35:
+	set(v):
+		watercolor_detail = v
+		_sync()
+@export_range(-0.5, 0.5, 0.01) var watercolor_lighten: float = 0.03:
+	set(v):
+		watercolor_lighten = v
 		_sync()
 
 @export_group("Layout")
@@ -277,6 +305,8 @@ func _sync() -> void:
 	sm.set_shader_parameter("drawn_wobble", drawn_wobble)
 	sm.set_shader_parameter("drawn_comic_bands", drawn_comic_bands)
 	sm.set_shader_parameter("drawn_mono", drawn_mono)
+	sm.set_shader_parameter("drawn_detail", drawn_detail)
+	sm.set_shader_parameter("drawn_contrast", drawn_contrast)
 	sm.set_shader_parameter("newspaper_enabled", newspaper_enabled)
 	sm.set_shader_parameter("newspaper_strength", newspaper_strength)
 	sm.set_shader_parameter("newspaper_scale", newspaper_scale)
@@ -286,6 +316,9 @@ func _sync() -> void:
 	sm.set_shader_parameter("newspaper_angle", newspaper_angle)
 	sm.set_shader_parameter("newspaper_color", newspaper_color)
 	sm.set_shader_parameter("newspaper_invert", newspaper_invert)
+	sm.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
+	sm.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
+	sm.set_shader_parameter("newspaper_background", newspaper_background)
 	sm.set_shader_parameter("watercolor_enabled", watercolor_enabled)
 	sm.set_shader_parameter("watercolor_strength", watercolor_strength)
 	sm.set_shader_parameter("watercolor_bleed", watercolor_bleed)
@@ -293,6 +326,8 @@ func _sync() -> void:
 	sm.set_shader_parameter("watercolor_grain", watercolor_grain)
 	sm.set_shader_parameter("watercolor_edge", watercolor_edge)
 	sm.set_shader_parameter("watercolor_saturation", watercolor_saturation)
+	sm.set_shader_parameter("watercolor_detail", watercolor_detail)
+	sm.set_shader_parameter("watercolor_lighten", watercolor_lighten)
 
 
 func set_enabled(v: bool) -> void:

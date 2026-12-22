@@ -58,6 +58,8 @@ uniform float drawn_wobble : hint_range(0.0, 4.0, 0.05) = 0.6;
 uniform int drawn_comic_bands : hint_range(2, 12) = 4;
 ## Force monochrome drawn look.
 uniform bool drawn_mono = false;
+uniform float drawn_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
+uniform float drawn_contrast : hint_range(0.0, 3.0, 0.01) = 1.0;
 
 @export_group("Newspaper Filter")
 ## Enables newspaper/halftone look.
@@ -77,6 +79,9 @@ uniform float newspaper_angle : hint_range(0.0, 3.14159, 0.01) = 0.52;
 uniform bool newspaper_color = false;
 ## Invert newspaper tones.
 uniform bool newspaper_invert = false;
+uniform float newspaper_dot_softness : hint_range(0.01, 0.5, 0.01) = 0.08;
+uniform float newspaper_ink_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
+uniform float newspaper_background : hint_range(0.0, 1.0, 0.01) = 0.0;
 
 @export_group("Watercolor Filter")
 uniform bool watercolor_enabled = false;
@@ -91,6 +96,8 @@ uniform float watercolor_grain : hint_range(0.0, 1.0, 0.01) = 0.08;
 uniform float watercolor_edge : hint_range(0.0, 2.0, 0.01) = 0.6;
 ## Color boost.
 uniform float watercolor_saturation : hint_range(0.0, 3.0, 0.01) = 1.15;
+uniform float watercolor_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
+uniform float watercolor_lighten : hint_range(-0.5, 0.5, 0.01) = 0.03;
 
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -238,6 +245,8 @@ void fragment() {
 			float dl = luminance(drawn);
 			drawn = vec3(dl);
 		}
+		drawn = (drawn - 0.5) * drawn_contrast + 0.5;
+		drawn = mix(drawn, mix(drawn, final_rgb, 0.5), drawn_detail * 0.35);
 		drawn = mix(drawn, drawn * vec3(1.02, 1.0, 0.96), 0.5);
 		final_rgb = clamp(drawn, vec3(0.0), vec3(1.0));
 	}
@@ -250,14 +259,15 @@ void fragment() {
 		float dist = length(grid);
 		// Darker areas get bigger dots.
 		float radius = (1.0 - lum) * 0.65 * newspaper_contrast;
-		float dot_mask = smoothstep(radius, radius - 0.08, dist);
+		float dot_mask = smoothstep(radius, radius - newspaper_dot_softness, dist);
 		vec3 paper_col = vec3(0.96, 0.95, 0.92);
 		vec3 ink_col = vec3(0.08, 0.08, 0.08);
 		vec3 news = mix(paper_col, ink_col, dot_mask);
 		vec3 mono_base = vec3(lum);
 		vec3 toned = mix(final_rgb, mono_base, clamp(newspaper_mono, 0.0, 1.0));
 		// Blend halftone over toned image.
-		vec3 news_mix = mix(toned, news * (0.7 + toned * 0.6), 0.85);
+		vec3 news_mix = mix(toned, news * (0.7 + toned * 0.6), clamp(0.85 * newspaper_ink_strength, 0.0, 1.5));
+		news_mix = mix(news_mix, paper_col, newspaper_background * 0.25);
 		news_mix = mix(news_mix, paper_col * toned, newspaper_paper * 0.15);
 		final_rgb = mix(final_rgb, clamp(news_mix, vec3(0.0), vec3(1.0)), clamp(newspaper_strength, 0.0, 1.0));
 	}
