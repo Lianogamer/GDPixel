@@ -236,6 +236,36 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 		newspaper_invert = value
 		_sync_all()
 
+@export_group("Watercolor Filter")
+@export var watercolor_enabled: bool = false:
+	set(value):
+		watercolor_enabled = value
+		_sync_all()
+@export_range(0.0, 2.0, 0.01) var watercolor_strength: float = 1.0:
+	set(value):
+		watercolor_strength = value
+		_sync_all()
+@export_range(0.0, 8.0, 0.1) var watercolor_bleed: float = 2.5:
+	set(value):
+		watercolor_bleed = value
+		_sync_all()
+@export_range(0.0, 1.0, 0.01) var watercolor_paper: float = 0.25:
+	set(value):
+		watercolor_paper = value
+		_sync_all()
+@export_range(0.0, 1.0, 0.01) var watercolor_grain: float = 0.08:
+	set(value):
+		watercolor_grain = value
+		_sync_all()
+@export_range(0.0, 2.0, 0.01) var watercolor_edge: float = 0.6:
+	set(value):
+		watercolor_edge = value
+		_sync_all()
+@export_range(0.0, 3.0, 0.01) var watercolor_saturation: float = 1.15:
+	set(value):
+		watercolor_saturation = value
+		_sync_all()
+
 @export_group("3D")
 ## Texture snap resolution for 3D objects. Lower = chunkier. 0 disables UV snapping.
 @export_range(0.0, 1024.0, 1.0) var pixel_resolution_3d: float = 128.0:
@@ -648,7 +678,14 @@ func _sync_overlay_material() -> void:
 	_overlay_material.set_shader_parameter("newspaper_paper", newspaper_paper)
 	_overlay_material.set_shader_parameter("newspaper_angle", newspaper_angle)
 	_overlay_material.set_shader_parameter("newspaper_color", newspaper_color)
-	_overlay_material.set_shader_parameter("newspaper_invert", newspaper_invert)
+	_overlay_material.set_shader_parameter("newspaper_invert", newspaper_invert)	_overlay_material.set_shader_parameter("newspaper_invert", newspaper_invert)
+	_overlay_material.set_shader_parameter("watercolor_enabled", watercolor_enabled)
+	_overlay_material.set_shader_parameter("watercolor_strength", watercolor_strength)
+	_overlay_material.set_shader_parameter("watercolor_bleed", watercolor_bleed)
+	_overlay_material.set_shader_parameter("watercolor_paper", watercolor_paper)
+	_overlay_material.set_shader_parameter("watercolor_grain", watercolor_grain)
+	_overlay_material.set_shader_parameter("watercolor_edge", watercolor_edge)
+	_overlay_material.set_shader_parameter("watercolor_saturation", watercolor_saturation)
 
 
 func _sync_canvas_materials() -> void:
@@ -687,7 +724,14 @@ func _sync_canvas_materials() -> void:
 		sm.set_shader_parameter("newspaper_paper", newspaper_paper)
 		sm.set_shader_parameter("newspaper_angle", newspaper_angle)
 		sm.set_shader_parameter("newspaper_color", newspaper_color)
-		sm.set_shader_parameter("newspaper_invert", newspaper_invert)
+		sm.set_shader_parameter("newspaper_invert", newspaper_invert)		sm.set_shader_parameter("newspaper_invert", newspaper_invert)
+		sm.set_shader_parameter("watercolor_enabled", watercolor_enabled)
+		sm.set_shader_parameter("watercolor_strength", watercolor_strength)
+		sm.set_shader_parameter("watercolor_bleed", watercolor_bleed)
+		sm.set_shader_parameter("watercolor_paper", watercolor_paper)
+		sm.set_shader_parameter("watercolor_grain", watercolor_grain)
+		sm.set_shader_parameter("watercolor_edge", watercolor_edge)
+		sm.set_shader_parameter("watercolor_saturation", watercolor_saturation)
 			sm.set_shader_parameter("palette_mode", palette_mode)
 			sm.set_shader_parameter("drawn_enabled", drawn_enabled)
 			sm.set_shader_parameter("drawn_mode", drawn_mode)
@@ -709,7 +753,14 @@ func _sync_canvas_materials() -> void:
 			sm.set_shader_parameter("newspaper_paper", newspaper_paper)
 			sm.set_shader_parameter("newspaper_angle", newspaper_angle)
 			sm.set_shader_parameter("newspaper_color", newspaper_color)
-			sm.set_shader_parameter("newspaper_invert", newspaper_invert)
+			sm.set_shader_parameter("newspaper_invert", newspaper_invert)			sm.set_shader_parameter("newspaper_invert", newspaper_invert)
+			sm.set_shader_parameter("watercolor_enabled", watercolor_enabled)
+			sm.set_shader_parameter("watercolor_strength", watercolor_strength)
+			sm.set_shader_parameter("watercolor_bleed", watercolor_bleed)
+			sm.set_shader_parameter("watercolor_paper", watercolor_paper)
+			sm.set_shader_parameter("watercolor_grain", watercolor_grain)
+			sm.set_shader_parameter("watercolor_edge", watercolor_edge)
+			sm.set_shader_parameter("watercolor_saturation", watercolor_saturation)
 
 
 func _sync_3d_materials() -> void:

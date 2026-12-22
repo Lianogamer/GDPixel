@@ -169,6 +169,36 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 		newspaper_invert = v
 		_sync()
 
+@export_group("Watercolor Filter")
+@export var watercolor_enabled: bool = false:
+	set(v):
+		watercolor_enabled = v
+		_sync()
+@export_range(0.0, 2.0, 0.01) var watercolor_strength: float = 1.0:
+	set(v):
+		watercolor_strength = v
+		_sync()
+@export_range(0.0, 8.0, 0.1) var watercolor_bleed: float = 2.5:
+	set(v):
+		watercolor_bleed = v
+		_sync()
+@export_range(0.0, 1.0, 0.01) var watercolor_paper: float = 0.25:
+	set(v):
+		watercolor_paper = v
+		_sync()
+@export_range(0.0, 1.0, 0.01) var watercolor_grain: float = 0.08:
+	set(v):
+		watercolor_grain = v
+		_sync()
+@export_range(0.0, 2.0, 0.01) var watercolor_edge: float = 0.6:
+	set(v):
+		watercolor_edge = v
+		_sync()
+@export_range(0.0, 3.0, 0.01) var watercolor_saturation: float = 1.15:
+	set(v):
+		watercolor_saturation = v
+		_sync()
+
 @export_group("Layout")
 ## Fill the full viewport automatically.
 @export var full_screen: bool = true:
@@ -256,6 +286,13 @@ func _sync() -> void:
 	sm.set_shader_parameter("newspaper_angle", newspaper_angle)
 	sm.set_shader_parameter("newspaper_color", newspaper_color)
 	sm.set_shader_parameter("newspaper_invert", newspaper_invert)
+	sm.set_shader_parameter("watercolor_enabled", watercolor_enabled)
+	sm.set_shader_parameter("watercolor_strength", watercolor_strength)
+	sm.set_shader_parameter("watercolor_bleed", watercolor_bleed)
+	sm.set_shader_parameter("watercolor_paper", watercolor_paper)
+	sm.set_shader_parameter("watercolor_grain", watercolor_grain)
+	sm.set_shader_parameter("watercolor_edge", watercolor_edge)
+	sm.set_shader_parameter("watercolor_saturation", watercolor_saturation)
 
 
 func set_enabled(v: bool) -> void:

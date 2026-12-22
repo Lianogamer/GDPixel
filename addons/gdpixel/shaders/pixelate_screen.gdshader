@@ -78,6 +78,20 @@ uniform bool newspaper_color = false;
 ## Invert newspaper tones.
 uniform bool newspaper_invert = false;
 
+@export_group("Watercolor Filter")
+uniform bool watercolor_enabled = false;
+uniform float watercolor_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
+## Bleed/smudge radius in pixels.
+uniform float watercolor_bleed : hint_range(0.0, 8.0, 0.1) = 2.5;
+## Paper texture strength.
+uniform float watercolor_paper : hint_range(0.0, 1.0, 0.01) = 0.25;
+## Color grain/noise.
+uniform float watercolor_grain : hint_range(0.0, 1.0, 0.01) = 0.08;
+## Darken edges like pigment pooling.
+uniform float watercolor_edge : hint_range(0.0, 2.0, 0.01) = 0.6;
+## Color boost.
+uniform float watercolor_saturation : hint_range(0.0, 3.0, 0.01) = 1.15;
+
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
 	int y = int(mod(p.y, 4.0));
@@ -246,6 +260,29 @@ void fragment() {
 		vec3 news_mix = mix(toned, news * (0.7 + toned * 0.6), 0.85);
 		news_mix = mix(news_mix, paper_col * toned, newspaper_paper * 0.15);
 		final_rgb = mix(final_rgb, clamp(news_mix, vec3(0.0), vec3(1.0)), clamp(newspaper_strength, 0.0, 1.0));
+	}
+
+
+	if (watercolor_enabled) {
+		vec2 px1 = 1.0 / tex_size;
+		float n = hash21(FRAGCOORD.xy) * 6.28318;
+		vec2 jitter = vec2(cos(n), sin(n)) * px1 * watercolor_bleed;
+		vec3 c0 = texture(screen_texture, clamp(SCREEN_UV + jitter, 0.0, 1.0)).rgb;
+		vec3 c1 = texture(screen_texture, clamp(SCREEN_UV + jitter * 0.5 + vec2(px1.x, 0.0) * watercolor_bleed, 0.0, 1.0)).rgb;
+		vec3 c2 = texture(screen_texture, clamp(SCREEN_UV - jitter * 0.5 + vec2(-px1.x, px1.y) * watercolor_bleed, 0.0, 1.0)).rgb;
+		vec3 c3 = texture(screen_texture, clamp(SCREEN_UV + vec2(0.0, -px1.y) * watercolor_bleed, 0.0, 1.0)).rgb;
+		vec3 bleed = (c0 * 0.4 + c1 * 0.2 + c2 * 0.2 + c3 * 0.2);
+		float lumw = luminance(bleed);
+		bleed = mix(bleed, vec3(lumw), 0.08);
+		float l2 = dot(bleed, vec3(0.2126,0.7152,0.0722));
+		bleed = mix(vec3(l2), bleed, watercolor_saturation);
+		float edgew = abs(luminance(c1) - luminance(c2));
+		bleed *= 1.0 - clamp(edgew * watercolor_edge * 2.5, 0.0, 0.35);
+		float paperw = 1.0 - (hash21(FRAGCOORD.xy * 0.7) - 0.5) * watercolor_paper * 0.35;
+		bleed *= paperw;
+		bleed += (hash21(FRAGCOORD.xy + 13.1) - 0.5) * watercolor_grain * 0.15;
+		bleed = clamp(bleed, vec3(0.0), vec3(1.0));
+		final_rgb = mix(final_rgb, bleed, clamp(watercolor_strength, 0.0, 1.0));
 	}
 
 	COLOR = mix(original, vec4(final_rgb, original.a), mix_amount);

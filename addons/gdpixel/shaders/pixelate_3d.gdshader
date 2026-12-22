@@ -63,6 +63,15 @@ uniform float newspaper_angle : hint_range(0.0, 3.14159, 0.01) = 0.52;
 uniform bool newspaper_color = false;
 uniform bool newspaper_invert = false;
 
+@export_group("Watercolor Filter")
+uniform bool watercolor_enabled = false;
+uniform float watercolor_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
+uniform float watercolor_bleed : hint_range(0.0, 8.0, 0.1) = 2.5;
+uniform float watercolor_paper : hint_range(0.0, 1.0, 0.01) = 0.25;
+uniform float watercolor_grain : hint_range(0.0, 1.0, 0.01) = 0.08;
+uniform float watercolor_edge : hint_range(0.0, 2.0, 0.01) = 0.6;
+uniform float watercolor_saturation : hint_range(0.0, 3.0, 0.01) = 1.15;
+
 varying float v_affine_w;
 
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -198,6 +207,20 @@ void fragment() {
 		vec3 toned = mix(final_rgb, mono_base, clamp(newspaper_mono, 0.0, 1.0));
 		vec3 news_mix = mix(toned, news * (0.7 + toned * 0.6), 0.85);
 		final_rgb = mix(final_rgb, clamp(news_mix, vec3(0.0), vec3(1.0)), clamp(newspaper_strength, 0.0, 1.0));
+	}
+
+	if (watercolor_enabled) {
+		float n = hash21(FRAGCOORD.xy) * 6.28318;
+		float lumw = dot(final_rgb, vec3(0.2126,0.7152,0.0722));
+		vec3 bleed = final_rgb;
+		float l2 = dot(bleed, vec3(0.2126,0.7152,0.0722));
+		bleed = mix(vec3(l2), bleed, watercolor_saturation);
+		float paperw = 1.0 - (hash21(FRAGCOORD.xy * 0.7) - 0.5) * watercolor_paper * 0.35;
+		bleed *= paperw;
+		bleed += (hash21(FRAGCOORD.xy + 13.1) - 0.5) * watercolor_grain * 0.15;
+		// fake edge pooling from luminance variation
+		bleed *= 1.0 - clamp((0.5 - lumw) * watercolor_edge * 0.15, -0.1, 0.2);
+		final_rgb = mix(final_rgb, clamp(bleed, vec3(0.0), vec3(1.0)), clamp(watercolor_strength, 0.0, 1.0));
 	}
 
 	ALBEDO = final_rgb;

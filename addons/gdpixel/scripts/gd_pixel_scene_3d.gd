@@ -210,6 +210,36 @@ extends SubViewportContainer
 		newspaper_invert = v
 		_sync_post_process()
 
+@export_group("Watercolor Filter")
+@export var watercolor_enabled: bool = false:
+	set(v):
+		watercolor_enabled = v
+		_apply_post_process()
+@export_range(0.0, 2.0, 0.01) var watercolor_strength: float = 1.0:
+	set(v):
+		watercolor_strength = v
+		_sync_post_process()
+@export_range(0.0, 8.0, 0.1) var watercolor_bleed: float = 2.5:
+	set(v):
+		watercolor_bleed = v
+		_sync_post_process()
+@export_range(0.0, 1.0, 0.01) var watercolor_paper: float = 0.25:
+	set(v):
+		watercolor_paper = v
+		_sync_post_process()
+@export_range(0.0, 1.0, 0.01) var watercolor_grain: float = 0.08:
+	set(v):
+		watercolor_grain = v
+		_sync_post_process()
+@export_range(0.0, 2.0, 0.01) var watercolor_edge: float = 0.6:
+	set(v):
+		watercolor_edge = v
+		_sync_post_process()
+@export_range(0.0, 3.0, 0.01) var watercolor_saturation: float = 1.15:
+	set(v):
+		watercolor_saturation = v
+		_sync_post_process()
+
 const SHADER_CANVAS: Shader = preload("res://addons/gdpixel/shaders/pixelate_canvas_item.gdshader")
 
 var _viewport: SubViewport
@@ -325,7 +355,7 @@ func add_to_pixel_world(node: Node) -> void:
 
 
 func _apply_post_process() -> void:
-	if not post_process and not drawn_enabled and not newspaper_enabled:
+	if not post_process and not drawn_enabled and not newspaper_enabled and not watercolor_enabled:
 		material = null
 		_post_material = null
 		return
@@ -372,3 +402,10 @@ func _sync_post_process() -> void:
 	_post_material.set_shader_parameter("newspaper_angle", newspaper_angle)
 	_post_material.set_shader_parameter("newspaper_color", newspaper_color)
 	_post_material.set_shader_parameter("newspaper_invert", newspaper_invert)
+	_post_material.set_shader_parameter("watercolor_enabled", watercolor_enabled)
+	_post_material.set_shader_parameter("watercolor_strength", watercolor_strength)
+	_post_material.set_shader_parameter("watercolor_bleed", watercolor_bleed)
+	_post_material.set_shader_parameter("watercolor_paper", watercolor_paper)
+	_post_material.set_shader_parameter("watercolor_grain", watercolor_grain)
+	_post_material.set_shader_parameter("watercolor_edge", watercolor_edge)
+	_post_material.set_shader_parameter("watercolor_saturation", watercolor_saturation)
