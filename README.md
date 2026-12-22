@@ -139,6 +139,7 @@ Praktische Properties:
 - `pixel_size`, `transparent_bg`, `nearest_filter`
 - `camera_distance`, `camera_height`, `camera_look_at`, `camera_fov`
 - `object_rotation_degrees`, `rotation_speed_degrees`
+- unterst?tzt Post-Process/Filter (Drawn/Ink/Comic, Newspaper, Watercolor, Palette, Color-Adjust) auf dem 3D-Output
 
 ---
 

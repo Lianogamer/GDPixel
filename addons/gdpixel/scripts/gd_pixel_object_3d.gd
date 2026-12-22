@@ -2,6 +2,8 @@
 class_name GDPixelObject3D
 extends SubViewportContainer
 
+const SHADER_CANVAS: Shader = preload("res://addons/gdpixel/shaders/pixelate_canvas_item.gdshader")
+
 ## Pixelates 3D object(s) by rendering them in an isolated low-res SubViewport.
 ## Great for single-object Megabonk-style rendering.
 ##
@@ -85,6 +87,7 @@ var _viewport: SubViewport
 var _pivot: Node3D
 var _auto_camera: Camera3D
 var _auto_light: DirectionalLight3D
+var _post_material: ShaderMaterial
 
 
 func _init() -> void:
@@ -102,6 +105,7 @@ func _ready() -> void:
 	_apply_viewport_settings()
 	_update_auto_camera()
 	_update_pivot()
+	_apply_post_process()
 
 
 func _process(delta: float) -> void:
@@ -218,6 +222,171 @@ func _apply_viewport_settings() -> void:
 		_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 		_viewport.use_taa = false
 
+
+
+@export_group("Post Process / Filter (3D output)")
+@export var post_process: bool = false:
+	set(v):
+		post_process = v
+		_apply_post_process()
+@export_range(0, 256, 1) var color_steps: int = 0:
+	set(v): color_steps = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var dither: float = 0.0:
+	set(v): dither = v; _sync_post_process()
+@export_range(0.0, 3.0, 0.01) var contrast: float = 1.0:
+	set(v): contrast = v; _sync_post_process()
+@export_range(-1.0, 1.0, 0.01) var brightness: float = 0.0:
+	set(v): brightness = v; _sync_post_process()
+@export_range(0.0, 3.0, 0.01) var saturation: float = 1.0:
+	set(v): saturation = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var scanline_strength: float = 0.0:
+	set(v): scanline_strength = v; _sync_post_process()
+@export var palette_texture: Texture2D:
+	set(v): palette_texture = v; _sync_post_process()
+@export_range(2, 256, 1) var palette_size: int = 16:
+	set(v): palette_size = v; _sync_post_process()
+@export_enum("Luminance", "Nearest RGB") var palette_mode: int = 0:
+	set(v): palette_mode = v; _sync_post_process()
+
+@export_group("Drawn Filter")
+@export var drawn_enabled: bool = false:
+	set(v): drawn_enabled = v; _apply_post_process()
+@export_enum("Sketch", "Ink", "Comic") var drawn_mode: int = 0:
+	set(v): drawn_mode = v; _sync_post_process()
+@export_range(0.0, 2.0, 0.01) var drawn_strength: float = 1.0:
+	set(v): drawn_strength = v; _sync_post_process()
+@export_range(0.0, 4.0, 0.01) var drawn_outline: float = 1.2:
+	set(v): drawn_outline = v; _sync_post_process()
+@export_range(0.0, 2.0, 0.01) var drawn_hatch: float = 0.8:
+	set(v): drawn_hatch = v; _sync_post_process()
+@export_range(1.0, 64.0, 0.5) var drawn_hatch_scale: float = 10.0:
+	set(v): drawn_hatch_scale = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var drawn_paper: float = 0.15:
+	set(v): drawn_paper = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var drawn_ink: float = 0.35:
+	set(v): drawn_ink = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var drawn_edge_threshold: float = 0.15:
+	set(v): drawn_edge_threshold = v; _sync_post_process()
+@export_range(0.0, 4.0, 0.05) var drawn_wobble: float = 0.6:
+	set(v): drawn_wobble = v; _sync_post_process()
+@export_range(2, 12, 1) var drawn_comic_bands: int = 4:
+	set(v): drawn_comic_bands = v; _sync_post_process()
+@export var drawn_mono: bool = false:
+	set(v): drawn_mono = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var drawn_detail: float = 0.35:
+	set(v): drawn_detail = v; _sync_post_process()
+@export_range(0.0, 3.0, 0.01) var drawn_contrast: float = 1.0:
+	set(v): drawn_contrast = v; _sync_post_process()
+
+@export_group("Newspaper Filter")
+@export var newspaper_enabled: bool = false:
+	set(v): newspaper_enabled = v; _apply_post_process()
+@export_range(0.0, 2.0, 0.01) var newspaper_strength: float = 1.0:
+	set(v): newspaper_strength = v; _sync_post_process()
+@export_range(1.0, 32.0, 0.5) var newspaper_scale: float = 6.0:
+	set(v): newspaper_scale = v; _sync_post_process()
+@export_range(0.1, 4.0, 0.01) var newspaper_contrast: float = 1.2:
+	set(v): newspaper_contrast = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var newspaper_mono: float = 1.0:
+	set(v): newspaper_mono = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var newspaper_paper: float = 0.15:
+	set(v): newspaper_paper = v; _sync_post_process()
+@export_range(0.0, 3.14159, 0.01) var newspaper_angle: float = 0.52:
+	set(v): newspaper_angle = v; _sync_post_process()
+@export var newspaper_color: bool = false:
+	set(v): newspaper_color = v; _sync_post_process()
+@export var newspaper_invert: bool = false:
+	set(v): newspaper_invert = v; _sync_post_process()
+@export_range(0.01, 0.5, 0.01) var newspaper_dot_softness: float = 0.08:
+	set(v): newspaper_dot_softness = v; _sync_post_process()
+@export_range(0.0, 2.0, 0.01) var newspaper_ink_strength: float = 1.0:
+	set(v): newspaper_ink_strength = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var newspaper_background: float = 0.0:
+	set(v): newspaper_background = v; _sync_post_process()
+
+@export_group("Watercolor Filter")
+@export var watercolor_enabled: bool = false:
+	set(v): watercolor_enabled = v; _apply_post_process()
+@export_range(0.0, 2.0, 0.01) var watercolor_strength: float = 1.0:
+	set(v): watercolor_strength = v; _sync_post_process()
+@export_range(0.0, 8.0, 0.1) var watercolor_bleed: float = 2.5:
+	set(v): watercolor_bleed = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var watercolor_paper: float = 0.25:
+	set(v): watercolor_paper = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var watercolor_grain: float = 0.08:
+	set(v): watercolor_grain = v; _sync_post_process()
+@export_range(0.0, 2.0, 0.01) var watercolor_edge: float = 0.6:
+	set(v): watercolor_edge = v; _sync_post_process()
+@export_range(0.0, 3.0, 0.01) var watercolor_saturation: float = 1.15:
+	set(v): watercolor_saturation = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var watercolor_detail: float = 0.35:
+	set(v): watercolor_detail = v; _sync_post_process()
+@export_range(-0.5, 0.5, 0.01) var watercolor_lighten: float = 0.03:
+	set(v): watercolor_lighten = v; _sync_post_process()
+
+
+func _apply_post_process() -> void:
+	if not post_process and not drawn_enabled and not newspaper_enabled and not watercolor_enabled:
+		material = null
+		_post_material = null
+		return
+	if _post_material == null:
+		_post_material = ShaderMaterial.new()
+		_post_material.shader = SHADER_CANVAS
+	material = _post_material
+	_sync_post_process()
+
+
+func _sync_post_process() -> void:
+	if _post_material == null:
+		return
+	_post_material.set_shader_parameter("pixel_size", 1.0)
+	_post_material.set_shader_parameter("color_steps", color_steps)
+	_post_material.set_shader_parameter("dither", dither)
+	_post_material.set_shader_parameter("mix_amount", 1.0)
+	_post_material.set_shader_parameter("contrast", contrast)
+	_post_material.set_shader_parameter("brightness", brightness)
+	_post_material.set_shader_parameter("saturation", saturation)
+	_post_material.set_shader_parameter("scanline_strength", scanline_strength)
+	_post_material.set_shader_parameter("use_palette", palette_texture != null)
+	_post_material.set_shader_parameter("palette_texture", palette_texture)
+	_post_material.set_shader_parameter("palette_size", palette_size)
+	_post_material.set_shader_parameter("palette_mode", palette_mode)
+	_post_material.set_shader_parameter("drawn_enabled", drawn_enabled)
+	_post_material.set_shader_parameter("drawn_mode", drawn_mode)
+	_post_material.set_shader_parameter("drawn_strength", drawn_strength)
+	_post_material.set_shader_parameter("drawn_outline", drawn_outline)
+	_post_material.set_shader_parameter("drawn_hatch", drawn_hatch)
+	_post_material.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
+	_post_material.set_shader_parameter("drawn_paper", drawn_paper)
+	_post_material.set_shader_parameter("drawn_ink", drawn_ink)
+	_post_material.set_shader_parameter("drawn_edge_threshold", drawn_edge_threshold)
+	_post_material.set_shader_parameter("drawn_wobble", drawn_wobble)
+	_post_material.set_shader_parameter("drawn_comic_bands", drawn_comic_bands)
+	_post_material.set_shader_parameter("drawn_mono", drawn_mono)
+	_post_material.set_shader_parameter("drawn_detail", drawn_detail)
+	_post_material.set_shader_parameter("drawn_contrast", drawn_contrast)
+	_post_material.set_shader_parameter("newspaper_enabled", newspaper_enabled)
+	_post_material.set_shader_parameter("newspaper_strength", newspaper_strength)
+	_post_material.set_shader_parameter("newspaper_scale", newspaper_scale)
+	_post_material.set_shader_parameter("newspaper_contrast", newspaper_contrast)
+	_post_material.set_shader_parameter("newspaper_mono", newspaper_mono)
+	_post_material.set_shader_parameter("newspaper_paper", newspaper_paper)
+	_post_material.set_shader_parameter("newspaper_angle", newspaper_angle)
+	_post_material.set_shader_parameter("newspaper_color", newspaper_color)
+	_post_material.set_shader_parameter("newspaper_invert", newspaper_invert)
+	_post_material.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
+	_post_material.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
+	_post_material.set_shader_parameter("newspaper_background", newspaper_background)
+	_post_material.set_shader_parameter("watercolor_enabled", watercolor_enabled)
+	_post_material.set_shader_parameter("watercolor_strength", watercolor_strength)
+	_post_material.set_shader_parameter("watercolor_bleed", watercolor_bleed)
+	_post_material.set_shader_parameter("watercolor_paper", watercolor_paper)
+	_post_material.set_shader_parameter("watercolor_grain", watercolor_grain)
+	_post_material.set_shader_parameter("watercolor_edge", watercolor_edge)
+	_post_material.set_shader_parameter("watercolor_saturation", watercolor_saturation)
+	_post_material.set_shader_parameter("watercolor_detail", watercolor_detail)
+	_post_material.set_shader_parameter("watercolor_lighten", watercolor_lighten)
 
 func get_pixel_viewport() -> SubViewport:
 	_ensure_viewport()
