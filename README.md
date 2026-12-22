@@ -50,7 +50,8 @@ Wichtige Settings:
 - `contrast` / `brightness` / `saturation`
 - `scanline_strength`
 - `palette_texture` + `palette_size` + `palette_mode` (Luminanz oder Nearest-RGB Palette-Lookup)
-- **Drawn-Filter:** `drawn_enabled`, `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink` (skizzenhaft/gezeichnet)
+- **Drawn-Filter:** `drawn_enabled`, `drawn_mode` (`Sketch`/`Ink`/`Comic`), `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink`
+- **Newspaper-Filter:** `newspaper_enabled`, `newspaper_strength`, `newspaper_scale`, `newspaper_contrast`, `newspaper_mono`, `newspaper_paper` (Halftone/Zeitungs-Look)
 
 ### 4) Ganzen Screen pixelieren
 

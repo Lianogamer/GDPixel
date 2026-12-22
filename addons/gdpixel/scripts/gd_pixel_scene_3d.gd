@@ -115,6 +115,12 @@ extends SubViewportContainer
 		drawn_enabled = v
 		_apply_post_process()
 
+## Sketch / Ink / Comic
+@export_enum("Sketch", "Ink", "Comic") var drawn_mode: int = 0:
+	set(v):
+		drawn_mode = v
+		_sync_post_process()
+
 @export_range(0.0, 2.0, 0.01) var drawn_strength: float = 1.0:
 	set(v):
 		drawn_strength = v
@@ -143,6 +149,37 @@ extends SubViewportContainer
 @export_range(0.0, 1.0, 0.01) var drawn_ink: float = 0.35:
 	set(v):
 		drawn_ink = v
+		_sync_post_process()
+
+@export_group("Newspaper Filter")
+@export var newspaper_enabled: bool = false:
+	set(v):
+		newspaper_enabled = v
+		_apply_post_process()
+
+@export_range(0.0, 2.0, 0.01) var newspaper_strength: float = 1.0:
+	set(v):
+		newspaper_strength = v
+		_sync_post_process()
+
+@export_range(1.0, 32.0, 0.5) var newspaper_scale: float = 6.0:
+	set(v):
+		newspaper_scale = v
+		_sync_post_process()
+
+@export_range(0.1, 4.0, 0.01) var newspaper_contrast: float = 1.2:
+	set(v):
+		newspaper_contrast = v
+		_sync_post_process()
+
+@export_range(0.0, 1.0, 0.01) var newspaper_mono: float = 1.0:
+	set(v):
+		newspaper_mono = v
+		_sync_post_process()
+
+@export_range(0.0, 1.0, 0.01) var newspaper_paper: float = 0.15:
+	set(v):
+		newspaper_paper = v
 		_sync_post_process()
 
 const SHADER_CANVAS: Shader = preload("res://addons/gdpixel/shaders/pixelate_canvas_item.gdshader")
@@ -260,7 +297,7 @@ func add_to_pixel_world(node: Node) -> void:
 
 
 func _apply_post_process() -> void:
-	if not post_process and not drawn_enabled:
+	if not post_process and not drawn_enabled and not newspaper_enabled:
 		material = null
 		_post_material = null
 		return
@@ -287,9 +324,16 @@ func _sync_post_process() -> void:
 	_post_material.set_shader_parameter("palette_size", palette_size)
 	_post_material.set_shader_parameter("palette_mode", palette_mode)
 	_post_material.set_shader_parameter("drawn_enabled", drawn_enabled)
+	_post_material.set_shader_parameter("drawn_mode", drawn_mode)
 	_post_material.set_shader_parameter("drawn_strength", drawn_strength)
 	_post_material.set_shader_parameter("drawn_outline", drawn_outline)
 	_post_material.set_shader_parameter("drawn_hatch", drawn_hatch)
 	_post_material.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
 	_post_material.set_shader_parameter("drawn_paper", drawn_paper)
 	_post_material.set_shader_parameter("drawn_ink", drawn_ink)
+	_post_material.set_shader_parameter("newspaper_enabled", newspaper_enabled)
+	_post_material.set_shader_parameter("newspaper_strength", newspaper_strength)
+	_post_material.set_shader_parameter("newspaper_scale", newspaper_scale)
+	_post_material.set_shader_parameter("newspaper_contrast", newspaper_contrast)
+	_post_material.set_shader_parameter("newspaper_mono", newspaper_mono)
+	_post_material.set_shader_parameter("newspaper_paper", newspaper_paper)

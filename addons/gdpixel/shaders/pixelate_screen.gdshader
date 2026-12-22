@@ -38,6 +38,8 @@ uniform int palette_mode : hint_range(0, 1) = 0;
 uniform bool drawn_enabled = false;
 ## Overall drawn effect strength.
 uniform float drawn_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
+## 0 = Sketch, 1 = Ink, 2 = Comic.
+uniform int drawn_mode : hint_range(0, 2) = 0;
 ## Dark edge/outline intensity.
 uniform float drawn_outline : hint_range(0.0, 4.0, 0.01) = 1.2;
 ## Hatching/shading line intensity.
@@ -48,6 +50,19 @@ uniform float drawn_hatch_scale : hint_range(1.0, 64.0, 0.5) = 10.0;
 uniform float drawn_paper : hint_range(0.0, 1.0, 0.01) = 0.15;
 ## Ink darkness/color mix (0 = keep color, 1 = inky monochrome).
 uniform float drawn_ink : hint_range(0.0, 1.0, 0.01) = 0.35;
+
+@export_group("Newspaper Filter")
+## Enables newspaper/halftone look.
+uniform bool newspaper_enabled = false;
+uniform float newspaper_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
+## Dot cell size in pixels.
+uniform float newspaper_scale : hint_range(1.0, 32.0, 0.5) = 6.0;
+## Dot contrast/sharpness.
+uniform float newspaper_contrast : hint_range(0.1, 4.0, 0.01) = 1.2;
+## Mix between original color and B/W newspaper (1 = full newspaper).
+uniform float newspaper_mono : hint_range(0.0, 1.0, 0.01) = 1.0;
+## Paper tint amount.
+uniform float newspaper_paper : hint_range(0.0, 1.0, 0.01) = 0.15;
 
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -133,7 +148,6 @@ void fragment() {
 
 	if (drawn_enabled) {
 		vec2 px1 = 1.0 / tex_size;
-		// Sobel edge detection on screen.
 		float tl = luminance(texture(screen_texture, clamp(SCREEN_UV + px1 * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
 		float  l = luminance(texture(screen_texture, clamp(SCREEN_UV + px1 * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
 		float bl = luminance(texture(screen_texture, clamp(SCREEN_UV + px1 * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
@@ -146,13 +160,11 @@ void fragment() {
 		float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
 		float edge = clamp(sqrt(gx*gx + gy*gy) * drawn_outline * drawn_strength, 0.0, 1.0);
 
-		// Paper/grain.
 		float grain = (hash21(FRAGCOORD.xy) - 0.5) * drawn_paper * drawn_strength;
 		float paper = 1.0 - abs(grain) * 0.6;
-
-		// Hatching lines based on luminance.
 		float lum = luminance(final_rgb);
 		vec2 p = FRAGCOORD.xy / max(drawn_hatch_scale, 1.0);
+
 		float hatch = 1.0;
 		float hatch_a = smoothstep(0.75, 0.35, lum);
 		float hatch_b = smoothstep(0.45, 0.10, lum);
@@ -165,16 +177,54 @@ void fragment() {
 		hatch -= hatch_c * step(line3, 0.14) * 0.25 * drawn_hatch;
 		hatch = clamp(hatch, 0.15, 1.0);
 
-		// Ink/pencil toning.
-		vec3 ink_color = vec3(lum) * vec3(0.92, 0.90, 0.85);
-		vec3 drawn = mix(final_rgb, ink_color, clamp(drawn_ink * drawn_strength, 0.0, 1.0));
+		vec3 ink_base = vec3(lum) * vec3(0.92, 0.90, 0.85);
+		vec3 drawn = mix(final_rgb, ink_base, clamp(drawn_ink * drawn_strength, 0.0, 1.0));
 		drawn *= paper;
 		drawn *= hatch;
-		drawn = mix(drawn, vec3(0.05, 0.04, 0.04), edge);
 
-		// Slight paper tint.
+		if (drawn_mode == 1) {
+			// Ink: stronger outlines, whiter paper, less color.
+			vec3 ink_paper = vec3(0.97, 0.96, 0.93);
+			vec3 inked = mix(ink_paper, vec3(0.05), 1.0 - lum);
+			drawn = mix(drawn, inked, 0.55 * drawn_strength);
+			edge = clamp(edge * 1.6 + step(0.18, edge) * 0.2, 0.0, 1.0);
+			drawn = mix(drawn, vec3(0.02), edge);
+		} else if (drawn_mode == 2) {
+			// Comic: bold edges, punchy colors, cel-ish bands.
+			float bands = 4.0;
+			vec3 comic = floor(clamp(final_rgb, 0.0, 1.0) * bands) / bands;
+			comic = mix(comic, final_rgb, 0.25);
+			comic = (comic - 0.5) * 1.15 + 0.5;
+			drawn = mix(drawn, comic, 0.75);
+			edge = smoothstep(0.12, 0.45, edge) * (0.9 * drawn_strength);
+			drawn = mix(drawn, vec3(0.02), clamp(edge, 0.0, 1.0));
+		} else {
+			// Sketch
+			drawn = mix(drawn, vec3(0.05, 0.04, 0.04), edge);
+		}
+
 		drawn = mix(drawn, drawn * vec3(1.02, 1.0, 0.96), 0.5);
 		final_rgb = clamp(drawn, vec3(0.0), vec3(1.0));
+	}
+
+	if (newspaper_enabled) {
+		float lum = luminance(final_rgb);
+		vec2 cell = vec2(newspaper_scale);
+		vec2 uvp = FRAGCOORD.xy / max(cell, vec2(1.0));
+		vec2 grid = fract(uvp) - 0.5;
+		float dist = length(grid);
+		// Darker areas get bigger dots.
+		float radius = (1.0 - lum) * 0.65 * newspaper_contrast;
+		float dot_mask = smoothstep(radius, radius - 0.08, dist);
+		vec3 paper_col = vec3(0.96, 0.95, 0.92);
+		vec3 ink_col = vec3(0.08, 0.08, 0.08);
+		vec3 news = mix(paper_col, ink_col, dot_mask);
+		vec3 mono_base = vec3(lum);
+		vec3 toned = mix(final_rgb, mono_base, clamp(newspaper_mono, 0.0, 1.0));
+		// Blend halftone over toned image.
+		vec3 news_mix = mix(toned, news * (0.7 + toned * 0.6), 0.85);
+		news_mix = mix(news_mix, paper_col * toned, newspaper_paper * 0.15);
+		final_rgb = mix(final_rgb, clamp(news_mix, vec3(0.0), vec3(1.0)), clamp(newspaper_strength, 0.0, 1.0));
 	}
 
 	COLOR = mix(original, vec4(final_rgb, original.a), mix_amount);
