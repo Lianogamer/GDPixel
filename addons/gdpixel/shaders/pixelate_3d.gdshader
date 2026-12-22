@@ -47,6 +47,10 @@ uniform float drawn_hatch : hint_range(0.0, 2.0, 0.01) = 0.8;
 uniform float drawn_hatch_scale : hint_range(1.0, 64.0, 0.5) = 10.0;
 uniform float drawn_paper : hint_range(0.0, 1.0, 0.01) = 0.15;
 uniform float drawn_ink : hint_range(0.0, 1.0, 0.01) = 0.35;
+uniform float drawn_edge_threshold : hint_range(0.0, 1.0, 0.01) = 0.15;
+uniform float drawn_wobble : hint_range(0.0, 4.0, 0.05) = 0.6;
+uniform int drawn_comic_bands : hint_range(2, 12) = 4;
+uniform bool drawn_mono = false;
 
 @export_group("Newspaper Filter")
 uniform bool newspaper_enabled = false;
@@ -55,6 +59,9 @@ uniform float newspaper_scale : hint_range(1.0, 32.0, 0.5) = 6.0;
 uniform float newspaper_contrast : hint_range(0.1, 4.0, 0.01) = 1.2;
 uniform float newspaper_mono : hint_range(0.0, 1.0, 0.01) = 1.0;
 uniform float newspaper_paper : hint_range(0.0, 1.0, 0.01) = 0.15;
+uniform float newspaper_angle : hint_range(0.0, 3.14159, 0.01) = 0.52;
+uniform bool newspaper_color = false;
+uniform bool newspaper_invert = false;
 
 varying float v_affine_w;
 
@@ -161,26 +168,31 @@ void fragment() {
 			vec3 inked = mix(ink_paper, vec3(0.05), 1.0 - lum);
 			drawn = mix(drawn, inked, 0.65 * drawn_strength);
 		} else if (drawn_mode == 2) {
-			float bands = 4.0;
+			float bands = float(drawn_comic_bands);
 			vec3 comic = floor(clamp(final_rgb, 0.0, 1.0) * bands) / bands;
 			comic = mix(comic, final_rgb, 0.25);
 			comic = (comic - 0.5) * 1.15 + 0.5;
 			drawn = mix(drawn, comic, 0.8);
 		}
 
+		if (drawn_mono) { float dl = dot(drawn, vec3(0.2126,0.7152,0.0722)); drawn = vec3(dl); }
 		final_rgb = clamp(mix(drawn, drawn * vec3(1.02, 1.0, 0.96), 0.5), vec3(0.0), vec3(1.0));
 	}
 
 	if (newspaper_enabled) {
 		float lum = dot(final_rgb, vec3(0.2126, 0.7152, 0.0722));
 		vec2 cell = vec2(newspaper_scale);
-		vec2 uvp = FRAGCOORD.xy / max(cell, vec2(1.0));
+		float ca = cos(newspaper_angle);
+		float sa = sin(newspaper_angle);
+		vec2 rp = mat2(vec2(ca, -sa), vec2(sa, ca)) * FRAGCOORD.xy;
+		vec2 uvp = rp / max(cell, vec2(1.0));
 		vec2 grid = fract(uvp) - 0.5;
 		float dist = length(grid);
 		float radius = (1.0 - lum) * 0.65 * newspaper_contrast;
 		float dot_mask = smoothstep(radius, radius - 0.08, dist);
 		vec3 paper_col = vec3(0.96, 0.95, 0.92);
-		vec3 ink_col = vec3(0.08, 0.08, 0.08);
+		vec3 ink_col = newspaper_color ? final_rgb : vec3(0.08, 0.08, 0.08);
+		if (newspaper_invert) { paper_col = vec3(0.1); ink_col = vec3(0.95) - ink_col * 0.2; }
 		vec3 news = mix(paper_col, ink_col, dot_mask);
 		vec3 mono_base = vec3(lum);
 		vec3 toned = mix(final_rgb, mono_base, clamp(newspaper_mono, 0.0, 1.0));

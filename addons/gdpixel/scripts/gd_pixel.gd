@@ -170,6 +170,26 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 		drawn_ink = value
 		_sync_all()
 
+@export_range(0.0, 1.0, 0.01) var drawn_edge_threshold: float = 0.15:
+	set(value):
+		drawn_edge_threshold = value
+		_sync_all()
+
+@export_range(0.0, 4.0, 0.05) var drawn_wobble: float = 0.6:
+	set(value):
+		drawn_wobble = value
+		_sync_all()
+
+@export_range(2, 12, 1) var drawn_comic_bands: int = 4:
+	set(value):
+		drawn_comic_bands = value
+		_sync_all()
+
+@export var drawn_mono: bool = false:
+	set(value):
+		drawn_mono = value
+		_sync_all()
+
 @export_group("Newspaper Filter")
 @export var newspaper_enabled: bool = false:
 	set(value):
@@ -199,6 +219,21 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 @export_range(0.0, 1.0, 0.01) var newspaper_paper: float = 0.15:
 	set(value):
 		newspaper_paper = value
+		_sync_all()
+
+@export_range(0.0, 3.14159, 0.01) var newspaper_angle: float = 0.52:
+	set(value):
+		newspaper_angle = value
+		_sync_all()
+
+@export var newspaper_color: bool = false:
+	set(value):
+		newspaper_color = value
+		_sync_all()
+
+@export var newspaper_invert: bool = false:
+	set(value):
+		newspaper_invert = value
 		_sync_all()
 
 @export_group("3D")
@@ -601,12 +636,19 @@ func _sync_overlay_material() -> void:
 	_overlay_material.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
 	_overlay_material.set_shader_parameter("drawn_paper", drawn_paper)
 	_overlay_material.set_shader_parameter("drawn_ink", drawn_ink)
+	_overlay_material.set_shader_parameter("drawn_edge_threshold", drawn_edge_threshold)
+	_overlay_material.set_shader_parameter("drawn_wobble", drawn_wobble)
+	_overlay_material.set_shader_parameter("drawn_comic_bands", drawn_comic_bands)
+	_overlay_material.set_shader_parameter("drawn_mono", drawn_mono)
 	_overlay_material.set_shader_parameter("newspaper_enabled", newspaper_enabled)
 	_overlay_material.set_shader_parameter("newspaper_strength", newspaper_strength)
 	_overlay_material.set_shader_parameter("newspaper_scale", newspaper_scale)
 	_overlay_material.set_shader_parameter("newspaper_contrast", newspaper_contrast)
 	_overlay_material.set_shader_parameter("newspaper_mono", newspaper_mono)
 	_overlay_material.set_shader_parameter("newspaper_paper", newspaper_paper)
+	_overlay_material.set_shader_parameter("newspaper_angle", newspaper_angle)
+	_overlay_material.set_shader_parameter("newspaper_color", newspaper_color)
+	_overlay_material.set_shader_parameter("newspaper_invert", newspaper_invert)
 
 
 func _sync_canvas_materials() -> void:
@@ -633,12 +675,19 @@ func _sync_canvas_materials() -> void:
 		sm.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
 		sm.set_shader_parameter("drawn_paper", drawn_paper)
 		sm.set_shader_parameter("drawn_ink", drawn_ink)
+		sm.set_shader_parameter("drawn_edge_threshold", drawn_edge_threshold)
+		sm.set_shader_parameter("drawn_wobble", drawn_wobble)
+		sm.set_shader_parameter("drawn_comic_bands", drawn_comic_bands)
+		sm.set_shader_parameter("drawn_mono", drawn_mono)
 		sm.set_shader_parameter("newspaper_enabled", newspaper_enabled)
 		sm.set_shader_parameter("newspaper_strength", newspaper_strength)
 		sm.set_shader_parameter("newspaper_scale", newspaper_scale)
 		sm.set_shader_parameter("newspaper_contrast", newspaper_contrast)
 		sm.set_shader_parameter("newspaper_mono", newspaper_mono)
 		sm.set_shader_parameter("newspaper_paper", newspaper_paper)
+		sm.set_shader_parameter("newspaper_angle", newspaper_angle)
+		sm.set_shader_parameter("newspaper_color", newspaper_color)
+		sm.set_shader_parameter("newspaper_invert", newspaper_invert)
 			sm.set_shader_parameter("palette_mode", palette_mode)
 			sm.set_shader_parameter("drawn_enabled", drawn_enabled)
 			sm.set_shader_parameter("drawn_mode", drawn_mode)
@@ -648,12 +697,19 @@ func _sync_canvas_materials() -> void:
 			sm.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
 			sm.set_shader_parameter("drawn_paper", drawn_paper)
 			sm.set_shader_parameter("drawn_ink", drawn_ink)
+			sm.set_shader_parameter("drawn_edge_threshold", drawn_edge_threshold)
+			sm.set_shader_parameter("drawn_wobble", drawn_wobble)
+			sm.set_shader_parameter("drawn_comic_bands", drawn_comic_bands)
+			sm.set_shader_parameter("drawn_mono", drawn_mono)
 			sm.set_shader_parameter("newspaper_enabled", newspaper_enabled)
 			sm.set_shader_parameter("newspaper_strength", newspaper_strength)
 			sm.set_shader_parameter("newspaper_scale", newspaper_scale)
 			sm.set_shader_parameter("newspaper_contrast", newspaper_contrast)
 			sm.set_shader_parameter("newspaper_mono", newspaper_mono)
 			sm.set_shader_parameter("newspaper_paper", newspaper_paper)
+			sm.set_shader_parameter("newspaper_angle", newspaper_angle)
+			sm.set_shader_parameter("newspaper_color", newspaper_color)
+			sm.set_shader_parameter("newspaper_invert", newspaper_invert)
 
 
 func _sync_3d_materials() -> void:

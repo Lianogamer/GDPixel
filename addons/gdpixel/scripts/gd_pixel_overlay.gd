@@ -114,6 +114,22 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 	set(v):
 		drawn_ink = v
 		_sync()
+@export_range(0.0, 1.0, 0.01) var drawn_edge_threshold: float = 0.15:
+	set(v):
+		drawn_edge_threshold = v
+		_sync()
+@export_range(0.0, 4.0, 0.05) var drawn_wobble: float = 0.6:
+	set(v):
+		drawn_wobble = v
+		_sync()
+@export_range(2, 12, 1) var drawn_comic_bands: int = 4:
+	set(v):
+		drawn_comic_bands = v
+		_sync()
+@export var drawn_mono: bool = false:
+	set(v):
+		drawn_mono = v
+		_sync()
 
 @export_group("Newspaper Filter")
 @export var newspaper_enabled: bool = false:
@@ -139,6 +155,18 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 @export_range(0.0, 1.0, 0.01) var newspaper_paper: float = 0.15:
 	set(v):
 		newspaper_paper = v
+		_sync()
+@export_range(0.0, 3.14159, 0.01) var newspaper_angle: float = 0.52:
+	set(v):
+		newspaper_angle = v
+		_sync()
+@export var newspaper_color: bool = false:
+	set(v):
+		newspaper_color = v
+		_sync()
+@export var newspaper_invert: bool = false:
+	set(v):
+		newspaper_invert = v
 		_sync()
 
 @export_group("Layout")
@@ -215,12 +243,19 @@ func _sync() -> void:
 	sm.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
 	sm.set_shader_parameter("drawn_paper", drawn_paper)
 	sm.set_shader_parameter("drawn_ink", drawn_ink)
+	sm.set_shader_parameter("drawn_edge_threshold", drawn_edge_threshold)
+	sm.set_shader_parameter("drawn_wobble", drawn_wobble)
+	sm.set_shader_parameter("drawn_comic_bands", drawn_comic_bands)
+	sm.set_shader_parameter("drawn_mono", drawn_mono)
 	sm.set_shader_parameter("newspaper_enabled", newspaper_enabled)
 	sm.set_shader_parameter("newspaper_strength", newspaper_strength)
 	sm.set_shader_parameter("newspaper_scale", newspaper_scale)
 	sm.set_shader_parameter("newspaper_contrast", newspaper_contrast)
 	sm.set_shader_parameter("newspaper_mono", newspaper_mono)
 	sm.set_shader_parameter("newspaper_paper", newspaper_paper)
+	sm.set_shader_parameter("newspaper_angle", newspaper_angle)
+	sm.set_shader_parameter("newspaper_color", newspaper_color)
+	sm.set_shader_parameter("newspaper_invert", newspaper_invert)
 
 
 func set_enabled(v: bool) -> void:

@@ -150,6 +150,22 @@ extends SubViewportContainer
 	set(v):
 		drawn_ink = v
 		_sync_post_process()
+@export_range(0.0, 1.0, 0.01) var drawn_edge_threshold: float = 0.15:
+	set(v):
+		drawn_edge_threshold = v
+		_sync_post_process()
+@export_range(0.0, 4.0, 0.05) var drawn_wobble: float = 0.6:
+	set(v):
+		drawn_wobble = v
+		_sync_post_process()
+@export_range(2, 12, 1) var drawn_comic_bands: int = 4:
+	set(v):
+		drawn_comic_bands = v
+		_sync_post_process()
+@export var drawn_mono: bool = false:
+	set(v):
+		drawn_mono = v
+		_sync_post_process()
 
 @export_group("Newspaper Filter")
 @export var newspaper_enabled: bool = false:
@@ -180,6 +196,18 @@ extends SubViewportContainer
 @export_range(0.0, 1.0, 0.01) var newspaper_paper: float = 0.15:
 	set(v):
 		newspaper_paper = v
+		_sync_post_process()
+@export_range(0.0, 3.14159, 0.01) var newspaper_angle: float = 0.52:
+	set(v):
+		newspaper_angle = v
+		_sync_post_process()
+@export var newspaper_color: bool = false:
+	set(v):
+		newspaper_color = v
+		_sync_post_process()
+@export var newspaper_invert: bool = false:
+	set(v):
+		newspaper_invert = v
 		_sync_post_process()
 
 const SHADER_CANVAS: Shader = preload("res://addons/gdpixel/shaders/pixelate_canvas_item.gdshader")
@@ -331,9 +359,16 @@ func _sync_post_process() -> void:
 	_post_material.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
 	_post_material.set_shader_parameter("drawn_paper", drawn_paper)
 	_post_material.set_shader_parameter("drawn_ink", drawn_ink)
+	_post_material.set_shader_parameter("drawn_edge_threshold", drawn_edge_threshold)
+	_post_material.set_shader_parameter("drawn_wobble", drawn_wobble)
+	_post_material.set_shader_parameter("drawn_comic_bands", drawn_comic_bands)
+	_post_material.set_shader_parameter("drawn_mono", drawn_mono)
 	_post_material.set_shader_parameter("newspaper_enabled", newspaper_enabled)
 	_post_material.set_shader_parameter("newspaper_strength", newspaper_strength)
 	_post_material.set_shader_parameter("newspaper_scale", newspaper_scale)
 	_post_material.set_shader_parameter("newspaper_contrast", newspaper_contrast)
 	_post_material.set_shader_parameter("newspaper_mono", newspaper_mono)
 	_post_material.set_shader_parameter("newspaper_paper", newspaper_paper)
+	_post_material.set_shader_parameter("newspaper_angle", newspaper_angle)
+	_post_material.set_shader_parameter("newspaper_color", newspaper_color)
+	_post_material.set_shader_parameter("newspaper_invert", newspaper_invert)

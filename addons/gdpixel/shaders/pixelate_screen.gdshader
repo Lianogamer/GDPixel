@@ -50,6 +50,14 @@ uniform float drawn_hatch_scale : hint_range(1.0, 64.0, 0.5) = 10.0;
 uniform float drawn_paper : hint_range(0.0, 1.0, 0.01) = 0.15;
 ## Ink darkness/color mix (0 = keep color, 1 = inky monochrome).
 uniform float drawn_ink : hint_range(0.0, 1.0, 0.01) = 0.35;
+## Edge sensitivity threshold.
+uniform float drawn_edge_threshold : hint_range(0.0, 1.0, 0.01) = 0.15;
+## Line wobble/jitter amount.
+uniform float drawn_wobble : hint_range(0.0, 4.0, 0.05) = 0.6;
+## Comic color band count.
+uniform int drawn_comic_bands : hint_range(2, 12) = 4;
+## Force monochrome drawn look.
+uniform bool drawn_mono = false;
 
 @export_group("Newspaper Filter")
 ## Enables newspaper/halftone look.
@@ -63,6 +71,12 @@ uniform float newspaper_contrast : hint_range(0.1, 4.0, 0.01) = 1.2;
 uniform float newspaper_mono : hint_range(0.0, 1.0, 0.01) = 1.0;
 ## Paper tint amount.
 uniform float newspaper_paper : hint_range(0.0, 1.0, 0.01) = 0.15;
+## Dot grid rotation in radians.
+uniform float newspaper_angle : hint_range(0.0, 3.14159, 0.01) = 0.52;
+## Keep colored halftone instead of grayscale.
+uniform bool newspaper_color = false;
+## Invert newspaper tones.
+uniform bool newspaper_invert = false;
 
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -147,18 +161,21 @@ void fragment() {
 	vec3 final_rgb = col.rgb;
 
 	if (drawn_enabled) {
+		vec2 wob = vec2((hash21(FRAGCOORD.xy + vec2(1.3, 2.7)) - 0.5), (hash21(FRAGCOORD.xy + vec2(5.2, 9.1)) - 0.5)) * (drawn_wobble * drawn_strength / tex_size);
+		vec2 suv = clamp(SCREEN_UV + wob, 0.0, 1.0);
 		vec2 px1 = 1.0 / tex_size;
-		float tl = luminance(texture(screen_texture, clamp(SCREEN_UV + px1 * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
-		float  l = luminance(texture(screen_texture, clamp(SCREEN_UV + px1 * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
-		float bl = luminance(texture(screen_texture, clamp(SCREEN_UV + px1 * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
-		float  t = luminance(texture(screen_texture, clamp(SCREEN_UV + px1 * vec2( 0.0, -1.0), 0.0, 1.0)).rgb);
-		float  b = luminance(texture(screen_texture, clamp(SCREEN_UV + px1 * vec2( 0.0,  1.0), 0.0, 1.0)).rgb);
-		float tr = luminance(texture(screen_texture, clamp(SCREEN_UV + px1 * vec2( 1.0, -1.0), 0.0, 1.0)).rgb);
-		float  r = luminance(texture(screen_texture, clamp(SCREEN_UV + px1 * vec2( 1.0,  0.0), 0.0, 1.0)).rgb);
-		float br = luminance(texture(screen_texture, clamp(SCREEN_UV + px1 * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
+		float tl = luminance(texture(screen_texture, clamp(suv + px1 * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
+		float  l = luminance(texture(screen_texture, clamp(suv + px1 * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
+		float bl = luminance(texture(screen_texture, clamp(suv + px1 * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
+		float  t = luminance(texture(screen_texture, clamp(suv + px1 * vec2( 0.0, -1.0), 0.0, 1.0)).rgb);
+		float  b = luminance(texture(screen_texture, clamp(suv + px1 * vec2( 0.0,  1.0), 0.0, 1.0)).rgb);
+		float tr = luminance(texture(screen_texture, clamp(suv + px1 * vec2( 1.0, -1.0), 0.0, 1.0)).rgb);
+		float  r = luminance(texture(screen_texture, clamp(suv + px1 * vec2( 1.0,  0.0), 0.0, 1.0)).rgb);
+		float br = luminance(texture(screen_texture, clamp(suv + px1 * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
 		float gx = -tl - 2.0*l - bl + tr + 2.0*r + br;
 		float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
-		float edge = clamp(sqrt(gx*gx + gy*gy) * drawn_outline * drawn_strength, 0.0, 1.0);
+		float edge_raw = sqrt(gx*gx + gy*gy);
+		float edge = clamp(smoothstep(drawn_edge_threshold, drawn_edge_threshold + 0.35, edge_raw) * drawn_outline * drawn_strength, 0.0, 1.0);
 
 		float grain = (hash21(FRAGCOORD.xy) - 0.5) * drawn_paper * drawn_strength;
 		float paper = 1.0 - abs(grain) * 0.6;
@@ -191,7 +208,7 @@ void fragment() {
 			drawn = mix(drawn, vec3(0.02), edge);
 		} else if (drawn_mode == 2) {
 			// Comic: bold edges, punchy colors, cel-ish bands.
-			float bands = 4.0;
+			float bands = float(drawn_comic_bands);
 			vec3 comic = floor(clamp(final_rgb, 0.0, 1.0) * bands) / bands;
 			comic = mix(comic, final_rgb, 0.25);
 			comic = (comic - 0.5) * 1.15 + 0.5;
@@ -203,6 +220,10 @@ void fragment() {
 			drawn = mix(drawn, vec3(0.05, 0.04, 0.04), edge);
 		}
 
+		if (drawn_mono) {
+			float dl = luminance(drawn);
+			drawn = vec3(dl);
+		}
 		drawn = mix(drawn, drawn * vec3(1.02, 1.0, 0.96), 0.5);
 		final_rgb = clamp(drawn, vec3(0.0), vec3(1.0));
 	}
