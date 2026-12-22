@@ -50,6 +50,7 @@ Wichtige Settings:
 - `contrast` / `brightness` / `saturation`
 - `scanline_strength`
 - `palette_texture` + `palette_size` + `palette_mode` (Luminanz oder Nearest-RGB Palette-Lookup)
+- **Drawn-Filter:** `drawn_enabled`, `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink` (skizzenhaft/gezeichnet)
 
 ### 4) Ganzen Screen pixelieren
 

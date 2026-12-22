@@ -73,6 +73,42 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 		palette_mode = v
 		_sync()
 
+@export_group("Drawn Filter")
+@export var drawn_enabled: bool = false:
+	set(v):
+		drawn_enabled = v
+		_sync()
+
+@export_range(0.0, 2.0, 0.01) var drawn_strength: float = 1.0:
+	set(v):
+		drawn_strength = v
+		_sync()
+
+@export_range(0.0, 4.0, 0.01) var drawn_outline: float = 1.2:
+	set(v):
+		drawn_outline = v
+		_sync()
+
+@export_range(0.0, 2.0, 0.01) var drawn_hatch: float = 0.8:
+	set(v):
+		drawn_hatch = v
+		_sync()
+
+@export_range(1.0, 64.0, 0.5) var drawn_hatch_scale: float = 10.0:
+	set(v):
+		drawn_hatch_scale = v
+		_sync()
+
+@export_range(0.0, 1.0, 0.01) var drawn_paper: float = 0.15:
+	set(v):
+		drawn_paper = v
+		_sync()
+
+@export_range(0.0, 1.0, 0.01) var drawn_ink: float = 0.35:
+	set(v):
+		drawn_ink = v
+		_sync()
+
 @export_group("Layout")
 ## Fill the full viewport automatically.
 @export var full_screen: bool = true:
@@ -139,6 +175,13 @@ func _sync() -> void:
 	sm.set_shader_parameter("palette_texture", palette_texture)
 	sm.set_shader_parameter("palette_size", palette_size)
 	sm.set_shader_parameter("palette_mode", palette_mode)
+	sm.set_shader_parameter("drawn_enabled", drawn_enabled)
+	sm.set_shader_parameter("drawn_strength", drawn_strength)
+	sm.set_shader_parameter("drawn_outline", drawn_outline)
+	sm.set_shader_parameter("drawn_hatch", drawn_hatch)
+	sm.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
+	sm.set_shader_parameter("drawn_paper", drawn_paper)
+	sm.set_shader_parameter("drawn_ink", drawn_ink)
 
 
 func set_enabled(v: bool) -> void:

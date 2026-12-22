@@ -109,6 +109,42 @@ extends SubViewportContainer
 		palette_mode = v
 		_sync_post_process()
 
+@export_group("Drawn Filter")
+@export var drawn_enabled: bool = false:
+	set(v):
+		drawn_enabled = v
+		_apply_post_process()
+
+@export_range(0.0, 2.0, 0.01) var drawn_strength: float = 1.0:
+	set(v):
+		drawn_strength = v
+		_sync_post_process()
+
+@export_range(0.0, 4.0, 0.01) var drawn_outline: float = 1.2:
+	set(v):
+		drawn_outline = v
+		_sync_post_process()
+
+@export_range(0.0, 2.0, 0.01) var drawn_hatch: float = 0.8:
+	set(v):
+		drawn_hatch = v
+		_sync_post_process()
+
+@export_range(1.0, 64.0, 0.5) var drawn_hatch_scale: float = 10.0:
+	set(v):
+		drawn_hatch_scale = v
+		_sync_post_process()
+
+@export_range(0.0, 1.0, 0.01) var drawn_paper: float = 0.15:
+	set(v):
+		drawn_paper = v
+		_sync_post_process()
+
+@export_range(0.0, 1.0, 0.01) var drawn_ink: float = 0.35:
+	set(v):
+		drawn_ink = v
+		_sync_post_process()
+
 const SHADER_CANVAS: Shader = preload("res://addons/gdpixel/shaders/pixelate_canvas_item.gdshader")
 
 var _viewport: SubViewport
@@ -224,7 +260,7 @@ func add_to_pixel_world(node: Node) -> void:
 
 
 func _apply_post_process() -> void:
-	if not post_process:
+	if not post_process and not drawn_enabled:
 		material = null
 		_post_material = null
 		return
@@ -250,3 +286,10 @@ func _sync_post_process() -> void:
 	_post_material.set_shader_parameter("palette_texture", palette_texture)
 	_post_material.set_shader_parameter("palette_size", palette_size)
 	_post_material.set_shader_parameter("palette_mode", palette_mode)
+	_post_material.set_shader_parameter("drawn_enabled", drawn_enabled)
+	_post_material.set_shader_parameter("drawn_strength", drawn_strength)
+	_post_material.set_shader_parameter("drawn_outline", drawn_outline)
+	_post_material.set_shader_parameter("drawn_hatch", drawn_hatch)
+	_post_material.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
+	_post_material.set_shader_parameter("drawn_paper", drawn_paper)
+	_post_material.set_shader_parameter("drawn_ink", drawn_ink)

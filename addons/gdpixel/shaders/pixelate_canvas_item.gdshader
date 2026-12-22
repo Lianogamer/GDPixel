@@ -34,6 +34,15 @@ uniform int palette_size : hint_range(2, 256) = 16;
 ## 0 = luminance mapping, 1 = nearest RGB (slower but more accurate).
 uniform int palette_mode : hint_range(0, 1) = 0;
 
+## Hand-drawn/sketch filter.
+uniform bool drawn_enabled = false;
+uniform float drawn_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
+uniform float drawn_outline : hint_range(0.0, 4.0, 0.01) = 1.2;
+uniform float drawn_hatch : hint_range(0.0, 2.0, 0.01) = 0.8;
+uniform float drawn_hatch_scale : hint_range(1.0, 64.0, 0.5) = 10.0;
+uniform float drawn_paper : hint_range(0.0, 1.0, 0.01) = 0.15;
+uniform float drawn_ink : hint_range(0.0, 1.0, 0.01) = 0.35;
+
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
 	int y = int(mod(p.y, 4.0));
@@ -56,6 +65,9 @@ vec3 apply_color_adjust(vec3 c) {
 	c = mix(vec3(luma), c, saturation);
 	return clamp(c, vec3(0.0), vec3(1.0));
 }
+
+float luminance(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 
 void fragment() {
 	vec4 modulate = COLOR;
@@ -105,5 +117,47 @@ void fragment() {
 	}
 
 	vec4 original = texture(TEXTURE, UV);
-	COLOR = mix(original, col, mix_amount) * modulate;
+	vec3 final_rgb = col.rgb;
+
+	if (drawn_enabled) {
+		vec2 px1 = 1.0 / max(tex_size, vec2(1.0));
+		float tl = luminance(texture(TEXTURE, clamp(UV + px1 * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
+		float  l = luminance(texture(TEXTURE, clamp(UV + px1 * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
+		float bl = luminance(texture(TEXTURE, clamp(UV + px1 * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
+		float  t = luminance(texture(TEXTURE, clamp(UV + px1 * vec2( 0.0, -1.0), 0.0, 1.0)).rgb);
+		float  b = luminance(texture(TEXTURE, clamp(UV + px1 * vec2( 0.0,  1.0), 0.0, 1.0)).rgb);
+		float tr = luminance(texture(TEXTURE, clamp(UV + px1 * vec2( 1.0, -1.0), 0.0, 1.0)).rgb);
+		float  r = luminance(texture(TEXTURE, clamp(UV + px1 * vec2( 1.0,  0.0), 0.0, 1.0)).rgb);
+		float br = luminance(texture(TEXTURE, clamp(UV + px1 * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
+		float gx = -tl - 2.0*l - bl + tr + 2.0*r + br;
+		float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
+		float edge = clamp(sqrt(gx*gx + gy*gy) * drawn_outline * drawn_strength, 0.0, 1.0);
+
+		float grain = (hash21(FRAGCOORD.xy) - 0.5) * drawn_paper * drawn_strength;
+		float paper = 1.0 - abs(grain) * 0.6;
+
+		float lum = luminance(final_rgb);
+		vec2 pp = FRAGCOORD.xy / max(drawn_hatch_scale, 1.0);
+		float hatch = 1.0;
+		float hatch_a = smoothstep(0.75, 0.35, lum);
+		float hatch_b = smoothstep(0.45, 0.10, lum);
+		float hatch_c = smoothstep(0.25, 0.02, lum);
+		float line1 = abs(sin((pp.x + pp.y) * 3.14159));
+		float line2 = abs(sin((pp.x - pp.y) * 3.14159));
+		float line3 = abs(sin(pp.y * 6.28318));
+		hatch -= hatch_a * step(line1, 0.18) * 0.35 * drawn_hatch;
+		hatch -= hatch_b * step(line2, 0.16) * 0.35 * drawn_hatch;
+		hatch -= hatch_c * step(line3, 0.14) * 0.25 * drawn_hatch;
+		hatch = clamp(hatch, 0.15, 1.0);
+
+		vec3 ink_color = vec3(lum) * vec3(0.92, 0.90, 0.85);
+		vec3 drawn = mix(final_rgb, ink_color, clamp(drawn_ink * drawn_strength, 0.0, 1.0));
+		drawn *= paper;
+		drawn *= hatch;
+		drawn = mix(drawn, vec3(0.05, 0.04, 0.04), edge);
+		drawn = mix(drawn, drawn * vec3(1.02, 1.0, 0.96), 0.5);
+		final_rgb = clamp(drawn, vec3(0.0), vec3(1.0));
+	}
+
+	COLOR = mix(original, vec4(final_rgb, col.a), mix_amount) * modulate;
 }

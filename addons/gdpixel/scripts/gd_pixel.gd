@@ -126,6 +126,44 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 		palette_mode = value
 		_sync_all()
 
+@export_group("Drawn Filter")
+## Enable hand-drawn/sketch look.
+@export var drawn_enabled: bool = false:
+	set(value):
+		drawn_enabled = value
+		_sync_all()
+
+@export_range(0.0, 2.0, 0.01) var drawn_strength: float = 1.0:
+	set(value):
+		drawn_strength = value
+		_sync_all()
+
+## Outline intensity (screen/canvas).
+@export_range(0.0, 4.0, 0.01) var drawn_outline: float = 1.2:
+	set(value):
+		drawn_outline = value
+		_sync_all()
+
+@export_range(0.0, 2.0, 0.01) var drawn_hatch: float = 0.8:
+	set(value):
+		drawn_hatch = value
+		_sync_all()
+
+@export_range(1.0, 64.0, 0.5) var drawn_hatch_scale: float = 10.0:
+	set(value):
+		drawn_hatch_scale = value
+		_sync_all()
+
+@export_range(0.0, 1.0, 0.01) var drawn_paper: float = 0.15:
+	set(value):
+		drawn_paper = value
+		_sync_all()
+
+@export_range(0.0, 1.0, 0.01) var drawn_ink: float = 0.35:
+	set(value):
+		drawn_ink = value
+		_sync_all()
+
 @export_group("3D")
 ## Texture snap resolution for 3D objects. Lower = chunkier. 0 disables UV snapping.
 @export_range(0.0, 1024.0, 1.0) var pixel_resolution_3d: float = 128.0:
@@ -518,6 +556,13 @@ func _sync_overlay_material() -> void:
 	_overlay_material.set_shader_parameter("palette_texture", palette_texture)
 	_overlay_material.set_shader_parameter("palette_size", palette_size)
 	_overlay_material.set_shader_parameter("palette_mode", palette_mode)
+	_overlay_material.set_shader_parameter("drawn_enabled", drawn_enabled)
+	_overlay_material.set_shader_parameter("drawn_strength", drawn_strength)
+	_overlay_material.set_shader_parameter("drawn_outline", drawn_outline)
+	_overlay_material.set_shader_parameter("drawn_hatch", drawn_hatch)
+	_overlay_material.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
+	_overlay_material.set_shader_parameter("drawn_paper", drawn_paper)
+	_overlay_material.set_shader_parameter("drawn_ink", drawn_ink)
 
 
 func _sync_canvas_materials() -> void:
@@ -537,7 +582,20 @@ func _sync_canvas_materials() -> void:
 			sm.set_shader_parameter("palette_texture", palette_texture)
 			sm.set_shader_parameter("palette_size", palette_size)
 		sm.set_shader_parameter("palette_mode", palette_mode)
+		sm.set_shader_parameter("drawn_enabled", drawn_enabled)
+		sm.set_shader_parameter("drawn_strength", drawn_strength)
+		sm.set_shader_parameter("drawn_hatch", drawn_hatch)
+		sm.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
+		sm.set_shader_parameter("drawn_paper", drawn_paper)
+		sm.set_shader_parameter("drawn_ink", drawn_ink)
 			sm.set_shader_parameter("palette_mode", palette_mode)
+			sm.set_shader_parameter("drawn_enabled", drawn_enabled)
+			sm.set_shader_parameter("drawn_strength", drawn_strength)
+			sm.set_shader_parameter("drawn_outline", drawn_outline)
+			sm.set_shader_parameter("drawn_hatch", drawn_hatch)
+			sm.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
+			sm.set_shader_parameter("drawn_paper", drawn_paper)
+			sm.set_shader_parameter("drawn_ink", drawn_ink)
 
 
 func _sync_3d_materials() -> void:
