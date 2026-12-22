@@ -324,9 +324,21 @@ func _apply_viewport_settings() -> void:
 @export_range(-0.5, 0.5, 0.01) var watercolor_lighten: float = 0.03:
 	set(v): watercolor_lighten = v; _sync_post_process()
 
+@export_group("CRT / VFX")
+@export var crt_enabled: bool = false:
+	set(v): crt_enabled = v; _apply_post_process()
+@export_range(0.0, 2.0, 0.01) var crt_strength: float = 1.0:
+	set(v): crt_strength = v; _sync_post_process()
+@export_range(0.0, 10.0, 0.1) var crt_chromatic: float = 1.5:
+	set(v): crt_chromatic = v; _sync_post_process()
+@export_range(0.0, 2.0, 0.01) var crt_vignette: float = 0.35:
+	set(v): crt_vignette = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var crt_noise: float = 0.05:
+	set(v): crt_noise = v; _sync_post_process()
+
 
 func _apply_post_process() -> void:
-	if not post_process and not drawn_enabled and not newspaper_enabled and not watercolor_enabled:
+	if not post_process and not drawn_enabled and not newspaper_enabled and not watercolor_enabled and not crt_enabled:
 		material = null
 		_post_material = null
 		return
@@ -387,6 +399,11 @@ func _sync_post_process() -> void:
 	_post_material.set_shader_parameter("watercolor_saturation", watercolor_saturation)
 	_post_material.set_shader_parameter("watercolor_detail", watercolor_detail)
 	_post_material.set_shader_parameter("watercolor_lighten", watercolor_lighten)
+	_post_material.set_shader_parameter("crt_enabled", crt_enabled)
+	_post_material.set_shader_parameter("crt_strength", crt_strength)
+	_post_material.set_shader_parameter("crt_chromatic", crt_chromatic)
+	_post_material.set_shader_parameter("crt_vignette", crt_vignette)
+	_post_material.set_shader_parameter("crt_noise", crt_noise)
 
 func get_pixel_viewport() -> SubViewport:
 	_ensure_viewport()

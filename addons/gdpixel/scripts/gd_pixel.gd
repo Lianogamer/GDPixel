@@ -294,6 +294,28 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 		watercolor_lighten = value
 		_sync_all()
 
+
+@export_group("CRT / VFX")
+@export var crt_enabled: bool = false:
+	set(value):
+		crt_enabled = value
+		_sync_all()
+@export_range(0.0, 2.0, 0.01) var crt_strength: float = 1.0:
+	set(value):
+		crt_strength = value
+		_sync_all()
+@export_range(0.0, 10.0, 0.1) var crt_chromatic: float = 1.5:
+	set(value):
+		crt_chromatic = value
+		_sync_all()
+@export_range(0.0, 2.0, 0.01) var crt_vignette: float = 0.35:
+	set(value):
+		crt_vignette = value
+		_sync_all()
+@export_range(0.0, 1.0, 0.01) var crt_noise: float = 0.05:
+	set(value):
+		crt_noise = value
+		_sync_all()
 @export_group("3D")
 ## Texture snap resolution for 3D objects. Lower = chunkier. 0 disables UV snapping.
 @export_range(0.0, 1024.0, 1.0) var pixel_resolution_3d: float = 128.0:
@@ -721,6 +743,11 @@ func _sync_overlay_material() -> void:
 	_overlay_material.set_shader_parameter("watercolor_saturation", watercolor_saturation)
 	_overlay_material.set_shader_parameter("watercolor_detail", watercolor_detail)
 	_overlay_material.set_shader_parameter("watercolor_lighten", watercolor_lighten)
+	_overlay_material.set_shader_parameter("crt_enabled", crt_enabled)
+	_overlay_material.set_shader_parameter("crt_strength", crt_strength)
+	_overlay_material.set_shader_parameter("crt_chromatic", crt_chromatic)
+	_overlay_material.set_shader_parameter("crt_vignette", crt_vignette)
+	_overlay_material.set_shader_parameter("crt_noise", crt_noise)
 
 
 func _sync_canvas_materials() -> void:
@@ -774,6 +801,11 @@ func _sync_canvas_materials() -> void:
 		sm.set_shader_parameter("watercolor_saturation", watercolor_saturation)
 		sm.set_shader_parameter("watercolor_detail", watercolor_detail)
 		sm.set_shader_parameter("watercolor_lighten", watercolor_lighten)
+		sm.set_shader_parameter("crt_enabled", crt_enabled)
+		sm.set_shader_parameter("crt_strength", crt_strength)
+		sm.set_shader_parameter("crt_chromatic", crt_chromatic)
+		sm.set_shader_parameter("crt_vignette", crt_vignette)
+		sm.set_shader_parameter("crt_noise", crt_noise)
 			sm.set_shader_parameter("palette_mode", palette_mode)
 			sm.set_shader_parameter("drawn_enabled", drawn_enabled)
 			sm.set_shader_parameter("drawn_mode", drawn_mode)
@@ -810,6 +842,11 @@ func _sync_canvas_materials() -> void:
 			sm.set_shader_parameter("watercolor_saturation", watercolor_saturation)
 			sm.set_shader_parameter("watercolor_detail", watercolor_detail)
 			sm.set_shader_parameter("watercolor_lighten", watercolor_lighten)
+			sm.set_shader_parameter("crt_enabled", crt_enabled)
+			sm.set_shader_parameter("crt_strength", crt_strength)
+			sm.set_shader_parameter("crt_chromatic", crt_chromatic)
+			sm.set_shader_parameter("crt_vignette", crt_vignette)
+			sm.set_shader_parameter("crt_noise", crt_noise)
 
 
 func _sync_3d_materials() -> void:

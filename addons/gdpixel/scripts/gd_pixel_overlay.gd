@@ -247,6 +247,28 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 		visible = enabled
 
 
+@export_group("CRT / VFX")
+@export var crt_enabled: bool = false:
+	set(v):
+		crt_enabled = v
+		_sync()
+@export_range(0.0, 2.0, 0.01) var crt_strength: float = 1.0:
+	set(v):
+		crt_strength = v
+		_sync()
+@export_range(0.0, 10.0, 0.1) var crt_chromatic: float = 1.5:
+	set(v):
+		crt_chromatic = v
+		_sync()
+@export_range(0.0, 2.0, 0.01) var crt_vignette: float = 0.35:
+	set(v):
+		crt_vignette = v
+		_sync()
+@export_range(0.0, 1.0, 0.01) var crt_noise: float = 0.05:
+	set(v):
+		crt_noise = v
+		_sync()
+
 func _init() -> void:
 	color = Color.WHITE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -328,6 +350,11 @@ func _sync() -> void:
 	sm.set_shader_parameter("watercolor_saturation", watercolor_saturation)
 	sm.set_shader_parameter("watercolor_detail", watercolor_detail)
 	sm.set_shader_parameter("watercolor_lighten", watercolor_lighten)
+	sm.set_shader_parameter("crt_enabled", crt_enabled)
+	sm.set_shader_parameter("crt_strength", crt_strength)
+	sm.set_shader_parameter("crt_chromatic", crt_chromatic)
+	sm.set_shader_parameter("crt_vignette", crt_vignette)
+	sm.set_shader_parameter("crt_noise", crt_noise)
 
 
 func set_enabled(v: bool) -> void:

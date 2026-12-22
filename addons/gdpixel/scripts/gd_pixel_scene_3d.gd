@@ -275,6 +275,28 @@ var _own_world: World3D
 var _post_material: ShaderMaterial
 
 
+@export_group("CRT / VFX")
+@export var crt_enabled: bool = false:
+	set(v):
+		crt_enabled = v
+		_sync_post_process()
+@export_range(0.0, 2.0, 0.01) var crt_strength: float = 1.0:
+	set(v):
+		crt_strength = v
+		_sync_post_process()
+@export_range(0.0, 10.0, 0.1) var crt_chromatic: float = 1.5:
+	set(v):
+		crt_chromatic = v
+		_sync_post_process()
+@export_range(0.0, 2.0, 0.01) var crt_vignette: float = 0.35:
+	set(v):
+		crt_vignette = v
+		_sync_post_process()
+@export_range(0.0, 1.0, 0.01) var crt_noise: float = 0.05:
+	set(v):
+		crt_noise = v
+		_sync_post_process()
+
 func _init() -> void:
 	stretch = true
 	stretch_shrink = pixel_size
@@ -383,7 +405,7 @@ func add_to_pixel_world(node: Node) -> void:
 
 
 func _apply_post_process() -> void:
-	if not post_process and not drawn_enabled and not newspaper_enabled and not watercolor_enabled:
+	if not post_process and not drawn_enabled and not newspaper_enabled and not watercolor_enabled and not crt_enabled:
 		material = null
 		_post_material = null
 		return
@@ -444,3 +466,8 @@ func _sync_post_process() -> void:
 	_post_material.set_shader_parameter("watercolor_saturation", watercolor_saturation)
 	_post_material.set_shader_parameter("watercolor_detail", watercolor_detail)
 	_post_material.set_shader_parameter("watercolor_lighten", watercolor_lighten)
+	_post_material.set_shader_parameter("crt_enabled", crt_enabled)
+	_post_material.set_shader_parameter("crt_strength", crt_strength)
+	_post_material.set_shader_parameter("crt_chromatic", crt_chromatic)
+	_post_material.set_shader_parameter("crt_vignette", crt_vignette)
+	_post_material.set_shader_parameter("crt_noise", crt_noise)

@@ -76,6 +76,13 @@ uniform float watercolor_saturation : hint_range(0.0, 3.0, 0.01) = 1.15;
 uniform float watercolor_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
 uniform float watercolor_lighten : hint_range(-0.5, 0.5, 0.01) = 0.03;
 
+@export_group("CRT / VFX")
+uniform bool crt_enabled = false;
+uniform float crt_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
+uniform float crt_chromatic : hint_range(0.0, 10.0, 0.1) = 1.5;
+uniform float crt_vignette : hint_range(0.0, 2.0, 0.01) = 0.35;
+uniform float crt_noise : hint_range(0.0, 1.0, 0.01) = 0.05;
+
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
 	int y = int(mod(p.y, 4.0));
@@ -255,6 +262,14 @@ void fragment() {
 		bleed += watercolor_lighten;
 		bleed = mix(bleed, final_rgb, watercolor_detail * 0.3);
 		final_rgb = mix(final_rgb, clamp(bleed, vec3(0.0), vec3(1.0)), clamp(watercolor_strength, 0.0, 1.0));
+	}
+
+	if (crt_enabled) {
+		vec2 uv2 = UV * 2.0 - 1.0;
+		float vig = 1.0 - dot(uv2, uv2) * 0.25 * crt_vignette * crt_strength;
+		final_rgb *= clamp(vig, 0.0, 1.0);
+		final_rgb += (hash21(FRAGCOORD.xy + TIME * 60.0) - 0.5) * crt_noise * crt_strength;
+		final_rgb = clamp(final_rgb, vec3(0.0), vec3(1.0));
 	}
 
 	COLOR = mix(original, vec4(final_rgb, col.a), mix_amount) * modulate;
