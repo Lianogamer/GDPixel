@@ -36,35 +36,35 @@ Ein einziger `ColorRect` für alle Screen-/Bereichs-Filter. Einfach in die Szene
 | `Stained Glass` | Buntglas mit Bleieinfassung |
 | `Halftone` | CMYK-Halftone-Punkte |
 | `VHS` | VHS-Kassette mit Tracking-Band und Chroma-Wobble |
-| `Thermal` | W?rmebildkamera |
-| `Night Vision` | Nachtsicht (gr?ner Phosphor) |
-| `Game Boy` | Game-Boy-LCD (4 Gr?nt?ne) |
+| `Thermal` | Wärmebildkamera |
+| `Night Vision` | Nachtsicht (grüner Phosphor) |
+| `Game Boy` | Game-Boy-LCD (4 Grüntöne) |
 | `Sepia` | Altes Sepia-Foto mit Korn und Kratzern |
 | `Neon` | Neonreklame mit Leuchtkanten |
-| `Pop Art` | Warhol-Pop-Art mit kr?ftigen Plakatfarben |
+| `Pop Art` | Warhol-Pop-Art mit kräftigen Plakatfarben |
 | `Cross-stitch` | Kreuzstich-Stickerei auf Aida-Stoff |
 | `Knit` | Strickmuster aus Wolle |
-| `Beads` | B?gelperlen auf Steckplatte |
-| `Quilt` | Patchwork-Decke mit N?hgarn-N?hten |
+| `Beads` | Bügelperlen auf Steckplatte |
+| `Quilt` | Patchwork-Decke mit Nähgarn-Nähten |
 | `ASCII` | ASCII-Terminal mit prozeduralen Zeichen |
 | `Jigsaw` | Puzzle-Teile mit gewellten Kanten |
 | `Lego` | Klemmbausteine mit Noppen |
-| `Camo` | Milit?r-Tarnmuster |
+| `Camo` | Militär-Tarnmuster |
 | `Tie-Dye` | Tie-Dye-Farbwirbel |
 | `Holographic` | Holografische Folie mit Regenbogen-Schimmer |
 | `Marble` | Marmor mit Adern |
-| `Wood Grain` | Holzmaserung mit Ringen und Astl?chern |
+| `Wood Grain` | Holzmaserung mit Ringen und Astlöchern |
 | `Rust` | Verrostetes Metall |
 | `Photocopy` | Fotokopie / Xerox mit Toner-Korn |
 | `Dot Matrix` | Nadeldrucker-Punkte auf Endlospapier |
 | `Etching` | Kupferstich mit feinen Linien |
-| `Clay` | Knetmasse / Claymation mit Fingerabdr?cken |
+| `Clay` | Knetmasse / Claymation mit Fingerabdrücken |
 | `Felt` | Filz mit Fasern und Flusen |
 | `Paper Cutout` | Geschichtete Papier-Ausschnitte |
 | `Low Poly` | Low-Poly-Facetten |
-| `Mondrian` | Mondrian-Rechtecke in Prim?rfarben |
-| `Sticker` | Aufkleber mit wei?em Die-Cut-Rand und Glanz |
-| `Spray` | Spr?hfarbe / Graffiti mit Overspray |
+| `Mondrian` | Mondrian-Rechtecke in Primärfarben |
+| `Sticker` | Aufkleber mit weißem Die-Cut-Rand und Glanz |
+| `Spray` | Sprühfarbe / Graffiti mit Overspray |
 | `Glitch` | Datamosh-Glitch mit Block-Artefakten |
 | `Punch Card` | Lochkarte |
 | `Watercolor / Painting` | Gemälde auf Leinwand (Öl-/Aquarell-Look: Pinselstriche, Pigmentkanten, Impasto-Relief, Canvas-Gewebe) |
