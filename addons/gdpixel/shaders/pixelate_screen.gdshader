@@ -87,6 +87,8 @@ uniform bool newspaper_invert = false;
 uniform float newspaper_dot_softness : hint_range(0.01, 0.5, 0.01) = 0.08;
 uniform float newspaper_ink_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float newspaper_background : hint_range(0.0, 1.0, 0.01) = 0.0;
+// Keep fine text/lines sharp instead of turning them into halftone dots.
+uniform float newspaper_detail : hint_range(0.0, 1.0, 0.01) = 0.6;
 
 uniform bool watercolor_enabled = false;
 uniform float watercolor_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
@@ -215,7 +217,7 @@ void fragment() {
 		}
 
 		if (newspaper_enabled) {
-			vec3 news = gdp_newspaper(final_rgb, p, newspaper_scale, newspaper_contrast, newspaper_angle, newspaper_mono, newspaper_paper, newspaper_invert ? 1.0 : 0.0, newspaper_dot_softness, newspaper_ink_strength, newspaper_background, newspaper_color ? 1.0 : 0.0);
+			vec3 news = gdp_newspaper(final_rgb, p, newspaper_scale, newspaper_contrast, newspaper_angle, newspaper_mono, newspaper_paper, newspaper_invert ? 1.0 : 0.0, newspaper_dot_softness, newspaper_ink_strength, newspaper_background, newspaper_color ? 1.0 : 0.0, newspaper_detail);
 			final_rgb = mix(final_rgb, news, clamp(newspaper_strength, 0.0, 1.0));
 		}
 

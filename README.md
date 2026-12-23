@@ -77,7 +77,8 @@ Ein einziger `ColorRect` für alle Screen-/Bereichs-Filter. Einfach in die Szene
 - `full_screen = true` filtert den ganzen Screen, `full_screen = false` nur den Bereich des ColorRects.
 - Im Inspector werden nur die Parameter des aktiven Filters angezeigt.
 - Bei `Sketch`/`Ink`/`Comic` usw. steuern `drawn_random` + `drawn_seed` die Zufallsvariation, `mix_amount` blendet zwischen Original und Filter.
-- Für Code: `next_filter()` / `previous_filter()` / `cycle_filter()` zum Durchschalten, `set_filter_by_name("Comic")`, `toggle_enabled()`, `set_enabled(true)`.
+- Für Code: `next_filter()` / `previous_filter()` / `cycle_filter()` zum Durchschalten, `set_filter_by_name("Comic")`, `toggle_enabled()`, `set_enabled(true)`, `randomize_seed()`.
+- Im Inspector gibt es Schnellaktionen: nächster/vorheriger Filter und „Muster neu würfeln“ (neuer Seed).
 - Die alten Einzel-Nodes (`GDPixelDrawn`, `GDPixelNewspaper`, `GDPixelWatercolor`, `GDPixelCRT`, `GDPixelOverlay`) bleiben für bestehende Szenen erhalten, werden aber nicht mehr neu im „Node erstellen“-Dialog angeboten – `GDShader` ersetzt sie.
 
 ## Schnellstart (einfachste Nutzung)
@@ -170,10 +171,11 @@ Vorteil: 3D wird chunky gerendert, UI außerhalb von `GDPixelScene3D` bleibt sch
 - `enabled`, `full_screen`, `ignore_mouse`
 - Pixelation: `pixel_size`, `color_steps`, `dither`, `mix_amount`, `palette_texture`, `palette_size`, `palette_mode`
 - Color: `contrast`, `brightness`, `saturation`, `scanline_strength`
+- Global: `filter_strength` (0–2), `pattern_scale` (0.25–4) skaliert alle prozeduralen Muster
 - Custom-Layer: `pixelate_enabled`, `drawn_enabled`, `newspaper_enabled`, `watercolor_enabled`, `crt_enabled`
 - Stil-Parameter: `drawn_mode`, `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink`, `drawn_edge_threshold`, `drawn_wobble`, `drawn_comic_bands`, `drawn_mono`, `drawn_detail`, `drawn_contrast`, `drawn_random`, `drawn_seed`
 - Watercolor: `watercolor_strength`, `watercolor_bleed`, `watercolor_paper`, `watercolor_grain`, `watercolor_edge`, `watercolor_saturation`, `watercolor_detail`, `watercolor_lighten`
-- Newspaper: `newspaper_strength`, `newspaper_scale`, `newspaper_contrast`, `newspaper_mono`, `newspaper_paper`, `newspaper_angle`, `newspaper_color`, `newspaper_invert`, `newspaper_dot_softness`, `newspaper_ink_strength`, `newspaper_background`
+- Newspaper: `newspaper_strength`, `newspaper_scale`, `newspaper_contrast`, `newspaper_mono`, `newspaper_paper`, `newspaper_angle`, `newspaper_color`, `newspaper_invert`, `newspaper_dot_softness`, `newspaper_ink_strength`, `newspaper_background`, `newspaper_detail` (Text bleibt lesbar)
 - CRT: `crt_strength`, `crt_chromatic`, `crt_vignette`, `crt_noise`
 - Methoden: `next_filter()`, `previous_filter()`, `cycle_filter()`, `set_filter_by_name(name)`, `get_filter_name()`, `toggle_enabled()`, `set_enabled(bool)`
 

@@ -29,6 +29,8 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 	set(v): ink_strength = v; _sync()
 @export_range(0.0, 1.0, 0.01) var background: float = 0.0:
 	set(v): background = v; _sync()
+@export_range(0.0, 1.0, 0.01) var detail: float = 0.6:
+	set(v): detail = v; _sync()
 
 @export_group("Optional Pixelation")
 @export_range(1.0, 128.0, 1.0) var pixel_size: float = 1.0:
@@ -85,3 +87,4 @@ func _sync() -> void:
 	sm.set_shader_parameter("newspaper_dot_softness", dot_softness)
 	sm.set_shader_parameter("newspaper_ink_strength", ink_strength)
 	sm.set_shader_parameter("newspaper_background", background)
+	sm.set_shader_parameter("newspaper_detail", detail)

@@ -377,7 +377,7 @@ vec3 gdp_paint(vec3 c0, vec3 tl, vec3 t, vec3 tr, vec3 l, vec3 r, vec3 bl, vec3 
 // ---------------------------------------------------------------------------
 // Newspaper: rotated AM halftone with proper dot-area tone mapping.
 
-vec3 gdp_newspaper(vec3 base, vec2 p, float scale, float contrast, float angle, float mono, float paper_amt, float invert, float soften, float ink_strength, float background, float color_dots) {
+vec3 gdp_newspaper(vec3 base, vec2 p, float scale, float contrast, float angle, float mono, float paper_amt, float invert, float soften, float ink_strength, float background, float color_dots, float detail_amt) {
 	float lum = luminance(base);
 	// Print lifts the shadows (gamma) so dark scenes still read as dot tone
 	// instead of collapsing into solid black slabs. Higher contrast raises
@@ -422,6 +422,13 @@ vec3 gdp_newspaper(vec3 base, vec2 p, float scale, float contrast, float angle, 
 	}
 
 	vec3 printed = mix(paper_col, ink_col, cover);
+	// Keep fine structures (letters, thin lines) readable: where the source
+	// changes sharply between neighbouring pixels, print solid ink instead of
+	// breaking the shape into dots.
+	float dpx = length(dFdx(base)) + length(dFdy(base));
+	float sharp = smoothstep(0.03, 0.14, dpx) * clamp(detail_amt, 0.0, 1.0);
+	vec3 solid = mix(paper_col, ink_col, smoothstep(0.30, 0.62, dark));
+	printed = mix(printed, solid, sharp * 0.85);
 	// Old paper build-up: warm tint where paper dominates.
 	printed = mix(printed, printed * paper_col * 1.08, clamp(paper_amt, 0.0, 1.0) * 0.35);
 	printed *= 1.0 - clamp(background, 0.0, 1.0) * 0.18;
@@ -439,23 +446,26 @@ vec3 gdp_woodcut(vec3 base, float edge, vec2 p, float outline, float edge_thresh
 	vec2 q = p + vec2(seed * 17.3, seed * 9.1);
 	float lum = luminance(base);
 	lum = clamp((lum - 0.5) * contrast + 0.5, 0.0, 1.0);
+	lum = pow(max(lum, 0.0), 0.60);
 	float gr = vnoise(vec2((q.x + q.y) * 0.075 + 3.0, (q.x - q.y) * 0.58) + seed);
 	float bl = fbm2(q * 0.032 + 5.0);
-	lum = pow(max(lum, 0.0), 0.55);
-	float d = lum + (bl - 0.5) * (0.10 + 0.22 * rnd) + (gr - 0.5) * (0.06 + 0.12 * rnd);
-	float t = 1.0 - clamp(d, 0.0, 1.0);
-	// Solid ink masses.
-	float ink = smoothstep(0.60, 0.70, t);
-	// Mid tones are carved out as diagonal gouge hatching.
+	float tone = clamp(lum + (bl - 0.5) * (0.10 + 0.22 * rnd) + (gr - 0.5) * (0.05 + 0.10 * rnd), 0.0, 1.0);
+	// Solid ink masses in the shadows.
+	float ink = 1.0 - smoothstep(0.30, 0.44, tone);
+	// Gouge cuts: white lines carved out of the ink block.
 	float gouge = vnoise(vec2((q.x - q.y) * 0.52 + 7.0, (q.x + q.y) * 0.065) + seed);
-	float hatch = smoothstep(0.44, 0.58, gouge);
-	ink = max(ink, smoothstep(0.40, 0.50, t) * (1.0 - ink) * hatch * 0.85);
+	float carve = smoothstep(0.48, 0.66, gouge);
+	ink *= 1.0 - carve * smoothstep(0.35, 0.75, ink) * 0.85;
+	// Mid tones are cut as separate hatch dashes.
+	float mid = (1.0 - smoothstep(0.42, 0.66, tone)) * smoothstep(0.24, 0.42, tone);
+	float hatch = smoothstep(0.52, 0.72, vnoise(vec2((q.x + q.y) * 0.50 + 11.0, (q.x - q.y) * 0.08) + seed));
+	ink = max(ink, mid * hatch * 0.80);
 	// Contour lines are cut bold and black.
 	float th = 0.14 + clamp(edge_threshold, 0.0, 1.0) * 0.46;
 	float line = smoothstep(th, th + 0.10, edge) * clamp(outline, 0.0, 2.0) * 0.95;
 	ink = clamp(max(ink, line), 0.0, 1.0);
 	// Ink erosion: tiny paper flecks inside large black areas.
-	ink *= 0.86 + 0.20 * smoothstep(0.18, 0.70, vnoise(q * 0.80 + 2.0));
+	ink *= 0.88 + 0.18 * smoothstep(0.18, 0.70, vnoise(q * 0.80 + 2.0));
 	vec3 paper = vec3(0.935, 0.900, 0.800) * (0.92 + 0.13 * fbm2(q * 0.055 + 1.0));
 	vec3 hue = base / max(max(base.r, max(base.g, base.b)), 0.08);
 	vec3 ink_col = vec3(0.085, 0.068, 0.080) + hue * 0.14 * (1.0 - mono);
@@ -471,32 +481,37 @@ vec3 gdp_chalk(vec3 base, float edge, vec2 p, float outline, float edge_threshol
 	lum = clamp((lum - 0.5) * contrast + 0.5, 0.0, 1.0);
 	vec3 board = vec3(0.105, 0.135, 0.122);
 	board *= 0.80 + 0.42 * fbm2(q * 0.014 + vec2(2.0, 7.0));
-	// Each seed picks a slightly different chalk stroke angle.
-	float ang = (hash21(vec2(seed, 3.7)) - 0.5) * 1.5;
+	// Eraser smudges left on the board.
+	float smudge = smoothstep(0.55, 0.80, fbm2(q * 0.008 + 11.0));
+	board = mix(board, board * 1.7 + vec3(0.02, 0.025, 0.022), smudge * 0.35);
+	// Chalk strokes: short pastel marks, angle re-rolled by the seed.
+	float ang = (hash21(vec2(seed, 3.7)) - 0.5) * 1.2;
 	float ca = cos(ang);
 	float sa = sin(ang);
 	vec2 r = vec2(q.x * ca + q.y * sa, -q.x * sa + q.y * ca);
-	float stroke = vnoise(vec2(r.x * 0.055 + seed, r.y * 0.72));
+	float stroke = vnoise(vec2(r.x * 0.06 + seed, r.y * 0.55));
+	float stroke2 = vnoise(vec2(r.x * 0.22 + 4.0, r.y * 0.90 + seed));
 	float fine = vnoise(q * vec2(0.95, 0.55) + 4.0);
 	float tooth = vnoise(q * 0.34 + 9.0);
 	// Pastel chalk colour lifted from the source hue.
 	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
-	hsv.y = clamp(hsv.y * 0.78, 0.0, 1.0);
-	hsv.z = clamp(0.56 + pow(max(lum, 0.0001), 0.42) * 0.46, 0.0, 1.0);
+	hsv.y = clamp(hsv.y * 1.10, 0.0, 1.0);
+	hsv.z = clamp(0.58 + pow(max(lum, 0.0001), 0.40) * 0.46, 0.0, 1.0);
 	vec3 chalk = hsv2rgb(hsv);
-	chalk = mix(chalk, vec3(0.93, 0.93, 0.89), 0.24);
-	float cover = smoothstep(0.08, 0.68, lum + (stroke - 0.5) * (0.25 + 0.35 * rnd) + (tooth - 0.5) * 0.18);
-	float dust = 0.62 + 0.38 * smoothstep(0.28, 0.78, fine);
-	cover *= dust;
-	// Stray chalk dust specks in the dark areas.
-	float speck = smoothstep(0.955, 0.995, vnoise(q * 1.15 + 13.0)) * rnd * 0.55;
-	cover = clamp(max(cover, speck * 0.4), 0.0, 1.0);
+	chalk = mix(chalk, vec3(0.93, 0.93, 0.89), 0.16);
+	// Bright areas are heavily chalked, shadows stay board.
+	float cover = smoothstep(0.12, 0.72, lum + (stroke - 0.5) * (0.22 + 0.30 * rnd) + (tooth - 0.5) * 0.16);
+	cover *= 0.55 + 0.45 * smoothstep(0.25, 0.75, fine);
+	cover *= 0.75 + 0.25 * stroke2;
+	// Stray chalk dust specks.
+	float speck = smoothstep(0.955, 0.995, vnoise(q * 1.15 + 13.0)) * (0.4 + 0.6 * rnd);
+	cover = clamp(max(cover, speck * 0.35), 0.0, 1.0);
 	// Bright chalk contour.
 	float th = 0.15 + clamp(edge_threshold, 0.0, 1.0) * 0.46;
 	float line = smoothstep(th, th + 0.12, edge) * clamp(outline, 0.0, 1.8) * 0.92;
 	line *= 0.55 + 0.45 * smoothstep(0.25, 0.75, fine);
 	vec3 col = board;
-	col = mix(col, chalk, cover * 0.90);
+	col = mix(col, chalk, cover * 0.92);
 	col = mix(col, vec3(0.94, 0.93, 0.88), clamp(line, 0.0, 0.88));
 	if (mono > 0.5) col = vec3(luminance(col));
 	return clamp(col, 0.0, 1.0);
@@ -551,33 +566,40 @@ vec3 gdp_mosaic(vec3 base, float edge, vec2 p, float outline, float edge_thresho
 // Fluted / reeded glass: wavy vertical ribs with refraction glints and
 // chromatic fringing, like looking through an old glass pane.
 vec3 gdp_glass_style(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float rnd, float seed, float mono) {
-	float flute = clamp(hatch_scale * 1.15, 8.0, 44.0);
+	float flute = clamp(hatch_scale * 1.55, 12.0, 56.0);
 	vec2 q = p + vec2(seed * 7.3, seed * 2.1);
-	float tilt = (hash21(vec2(seed, 4.4)) - 0.5) * 0.40 * rnd;
+	float tilt = (hash21(vec2(seed, 4.4)) - 0.5) * 0.30 * rnd;
 	float ct = cos(tilt);
 	float st = sin(tilt);
 	vec2 r = vec2(q.x * ct + q.y * st, -q.x * st + q.y * ct);
-	float wob = (fbm2(vec2(r.x * 0.020 + seed, r.y * 0.035)) - 0.5) * 2.4 * (0.5 + rnd);
+	// Broad slow warp so the flutes are not perfectly straight.
+	float wob = (fbm2(vec2(r.x * 0.008 + seed, r.y * 0.020)) - 0.5) * 1.6 * (0.4 + rnd);
 	float x = r.x / flute + wob;
 	float rib = sin(x * 6.2831853);
 	float rib2 = sin(x * 12.5663706 + 1.3);
-	// Ripple the apparent tone so the scene seems seen through glass.
-	float shade = 0.78 + 0.26 * rib + 0.08 * rib2;
+	// Gentle cylinder-like shading: soft bands, not harsh stripes.
+	float shade = 0.90 + 0.12 * rib + 0.035 * rib2;
 	vec3 col = base * shade;
-	// Chromatic fringing on the two slopes of every rib.
-	col.r += 0.045 * smoothstep(0.25, 0.95, rib) * (1.0 - mono);
-	col.b -= 0.045 * smoothstep(0.25, 0.95, -rib) * (1.0 - mono);
-	// Frosted haze and dust streaks.
-	float frost = fbm2(vec2(r.x * 0.50, r.y * 0.06) + 3.0);
-	col = mix(col, vec3(luminance(col)) * 1.05 + 0.06, 0.20 + 0.18 * frost);
-	col *= 0.93 + 0.12 * frost;
-	// Specular glints along the rib crests.
-	float glint = pow(max(rib, 0.0), 9.0);
-	col += vec3(0.16, 0.18, 0.20) * glint * 0.55;
-	// Dark glass seams from edges.
+	// Chromatic fringing only where the picture has real edges.
+	float fringe = smoothstep(0.10, 0.55, edge);
+	col.r += 0.055 * fringe * smoothstep(0.25, 0.95, rib);
+	col.b -= 0.055 * fringe * smoothstep(0.25, 0.95, -rib);
+	// Frosted haze, stronger in the troughs.
+	float frost = fbm2(vec2(r.x * 0.20, r.y * 0.045) + 3.0);
+	col = mix(col, vec3(luminance(col)) * 1.06 + 0.05, (0.10 + 0.14 * frost) * (0.6 + 0.4 * (1.0 - rib * 0.5)));
+	// Specular glint along the crests.
+	float glint = pow(max(rib, 0.0), 14.0);
+	col += vec3(0.20, 0.21, 0.23) * glint * (0.5 + 0.3 * rnd);
+	// A broad diagonal sheen across the pane.
+	float sheen = smoothstep(0.22, 0.0, abs(fract((r.x + r.y * 0.7) / 420.0 + seed) - 0.5));
+	col += vec3(0.05, 0.06, 0.07) * sheen * 0.5;
+	// Dust specks trapped in the glass.
+	float dust = smoothstep(0.965, 1.0, vnoise(q * 0.8 + 4.0));
+	col += dust * 0.10;
+	// Pane seams from strong edges.
 	float th = 0.18 + clamp(edge_threshold, 0.0, 1.0) * 0.46;
-	float line = smoothstep(th, th + 0.10, edge) * clamp(outline, 0.0, 1.8) * 0.55;
-	col *= 1.0 - line * 0.70;
+	float line = smoothstep(th, th + 0.10, edge) * clamp(outline, 0.0, 1.8) * 0.45;
+	col *= 1.0 - line * 0.55;
 	if (mono > 0.5) col = vec3(luminance(col));
 	return clamp(col, 0.0, 1.0);
 }
@@ -627,32 +649,35 @@ vec3 gdp_pointillism(vec3 base, float edge, vec2 p, float outline, float edge_th
 
 // Crayon / wax pastel drawing: saturated waxy strokes on paper tooth.
 vec3 gdp_crayon(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
-	vec3 paper_col = paper_base(p, 0.40);
+	vec3 paper_col = paper_base(p, 0.42);
 	vec2 q = p + vec2(seed * 9.7, seed * 3.3);
 	float lum = luminance(base);
 	lum = clamp((lum - 0.5) * contrast + 0.5, 0.0, 1.0);
 	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
-	hsv.y = clamp(hsv.y * 1.35 + 0.10, 0.0, 1.0);
-	hsv.z = clamp(0.38 + lum * 0.62, 0.0, 0.98);
+	hsv.y = clamp(hsv.y * 1.40 + 0.10, 0.0, 1.0);
+	hsv.z = clamp(0.44 + lum * 0.56, 0.0, 0.99);
 	vec3 wax = hsv2rgb(hsv);
-	// Layered directional wax scribbles.
+	// Long directional wax strokes instead of uniform grain.
 	float k = max(hatch_scale, 6.0) / 14.0;
 	vec2 s = q / k;
 	float ang = (hash21(vec2(seed, 2.2)) - 0.5) * 1.4;
 	float ca = cos(ang);
 	float sa = sin(ang);
 	vec2 r = vec2(s.x * ca + s.y * sa, -s.x * sa + s.y * ca);
-	float m1 = vnoise(vec2(r.x * 0.10 + seed, r.y * 0.62));
-	float m2 = vnoise(vec2(r.y * 0.09 + 4.0 + seed, r.x * 0.55 + 2.0));
+	float m1 = vnoise(vec2(r.x * 0.055 + seed, r.y * 0.42));
+	float m2 = vnoise(vec2(r.y * 0.060 + 4.0 + seed, r.x * 0.40 + 2.0));
 	float tooth = vnoise(q * 0.85 + vec2(3.0, 9.0));
 	float grain = vnoise(q * 0.32 + vec2(8.0, 1.0));
-	float scribble = smoothstep(0.32, 0.72, m1 * 0.62 + m2 * 0.38);
+	float scribble = smoothstep(0.30, 0.70, m1 * 0.62 + m2 * 0.38);
 	float tone = 1.0 - lum;
-	float wax_amt = smoothstep(0.02, 0.62, tone * 0.92 + (scribble - 0.5) * (0.30 + 0.20 * rnd));
+	// Wax builds up with pressure in the shadows.
+	float wax_amt = smoothstep(0.06, 0.70, tone * 0.95 + (scribble - 0.5) * (0.28 + 0.18 * rnd));
 	// Paper tooth resists the wax, leaving tiny light gaps.
-	float resist = smoothstep(0.30, 0.72, tooth + (grain - 0.5) * 0.3);
-	wax_amt *= 0.45 + 0.55 * resist;
-	wax_amt = clamp(wax_amt * 1.22, 0.0, 0.96);
+	float resist = smoothstep(0.28, 0.68, tooth + (grain - 0.5) * 0.30);
+	wax_amt *= 0.42 + 0.58 * resist;
+	wax_amt = clamp(wax_amt * 1.18, 0.0, 0.97);
+	// Waxy sheen along the stroke ridges.
+	wax *= 0.82 + 0.34 * scribble;
 	vec3 col = mix(paper_col, wax, wax_amt);
 	// Dark wax contour with pressure breaks.
 	vec3 dark = mix(wax * 0.35, vec3(0.11, 0.10, 0.12), 0.55);
@@ -675,7 +700,11 @@ vec3 gdp_blueprint(vec3 base, float edge, vec2 p, float outline, float edge_thre
 	// White cyanotype linework from bright regions and contour edges.
 	float th = 0.12 + clamp(edge_threshold, 0.0, 1.0) * 0.46;
 	float line = smoothstep(th, th + 0.10, edge) * clamp(outline, 0.0, 2.0) * 0.95;
-	float shade = smoothstep(0.46, 0.96, lum + (vnoise(q * 0.25 + seed) - 0.5) * 0.10 * rnd);
+	// Per-pixel detail catches thin UI frames the 3x3 contour can miss, so
+	// every element keeps its border.
+	float dpx = length(dFdx(base)) + length(dFdy(base));
+	line = max(line, smoothstep(0.020, 0.090, dpx) * clamp(outline, 0.0, 1.6) * 0.85);
+	float shade = smoothstep(0.40, 0.94, lum + (vnoise(q * 0.25 + seed) - 0.5) * 0.10 * rnd);
 	// Drafting grid: fine minor lines and bold major lines.
 	float minor = 12.0;
 	float major = minor * 4.0;

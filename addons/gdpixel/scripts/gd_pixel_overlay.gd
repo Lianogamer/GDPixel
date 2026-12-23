@@ -196,6 +196,10 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 	set(v):
 		newspaper_background = v
 		_sync()
+@export_range(0.0, 1.0, 0.01) var newspaper_detail: float = 0.0:
+	set(v):
+		newspaper_detail = v
+		_sync()
 
 @export_group("Watercolor Filter")
 @export var watercolor_enabled: bool = false:
@@ -351,6 +355,7 @@ func _sync() -> void:
 	sm.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
 	sm.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
 	sm.set_shader_parameter("newspaper_background", newspaper_background)
+	sm.set_shader_parameter("newspaper_detail", newspaper_detail)
 	sm.set_shader_parameter("watercolor_enabled", watercolor_enabled)
 	sm.set_shader_parameter("watercolor_strength", watercolor_strength)
 	sm.set_shader_parameter("watercolor_bleed", watercolor_bleed)

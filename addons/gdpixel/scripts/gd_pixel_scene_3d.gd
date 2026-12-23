@@ -237,6 +237,10 @@ extends SubViewportContainer
 	set(v):
 		newspaper_background = v
 		_sync_post_process()
+@export_range(0.0, 1.0, 0.01) var newspaper_detail: float = 0.0:
+	set(v):
+		newspaper_detail = v
+		_sync_post_process()
 
 @export_group("Watercolor Filter")
 @export var watercolor_enabled: bool = false:
@@ -467,6 +471,7 @@ func _sync_post_process() -> void:
 	_post_material.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
 	_post_material.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
 	_post_material.set_shader_parameter("newspaper_background", newspaper_background)
+	_post_material.set_shader_parameter("newspaper_detail", newspaper_detail)
 	_post_material.set_shader_parameter("watercolor_enabled", watercolor_enabled)
 	_post_material.set_shader_parameter("watercolor_strength", watercolor_strength)
 	_post_material.set_shader_parameter("watercolor_bleed", watercolor_bleed)

@@ -210,6 +210,27 @@ var _preset_lock: bool = false
 		ignore_mouse = v
 		mouse_filter = Control.MOUSE_FILTER_IGNORE if ignore_mouse else Control.MOUSE_FILTER_STOP
 
+@export_group("Global Strength")
+## Overall strength of the selected filter (1 = default, 0 = off, 2 = double).
+@export_range(0.0, 2.0, 0.01) var filter_strength: float = 1.0:
+	set(v):
+		filter_strength = v
+		_sync()
+
+## Scales all procedural pattern sizes (strokes, tiles, dabs, dots).
+@export_range(0.25, 4.0, 0.05) var pattern_scale: float = 1.0:
+	set(v):
+		pattern_scale = v
+		_sync()
+
+@export_group("Quick Actions")
+## Switch to the next filter without touching the inspector dropdown.
+@export_tool_button("Nächster Filter", "ArrowRight") var _next_filter_action: Callable = next_filter
+## Switch to the previous filter.
+@export_tool_button("Vorheriger Filter", "ArrowLeft") var _prev_filter_action: Callable = previous_filter
+## Re-roll the random pattern (new seed) for the procedural styles.
+@export_tool_button("Muster neu würfeln", "Reload") var _randomize_action: Callable = randomize_seed
+
 @export_group("Pixelation")
 ## Pixel block size in screen pixels (Pixelation preset and Custom mode).
 @export_range(1.0, 128.0, 1.0) var pixel_size: float = 4.0:
@@ -414,6 +435,10 @@ var _preset_lock: bool = false
 @export_range(0.0, 1.0, 0.01) var newspaper_background: float = 0.0:
 	set(v):
 		newspaper_background = v
+		_sync()
+@export_range(0.0, 1.0, 0.01) var newspaper_detail: float = 0.0:
+	set(v):
+		newspaper_detail = v
 		_sync()
 
 @export_group("Watercolor Filter")
@@ -685,7 +710,7 @@ func _sync() -> void:
 	sm.set_shader_parameter("pixel_size", eff_pixel)
 	sm.set_shader_parameter("color_steps", color_steps)
 	sm.set_shader_parameter("dither", dither)
-	sm.set_shader_parameter("mix_amount", mix_amount)
+	sm.set_shader_parameter("mix_amount", mix_amount * clamp(filter_strength, 0.0, 2.0))
 	sm.set_shader_parameter("contrast", contrast)
 	sm.set_shader_parameter("brightness", brightness)
 	sm.set_shader_parameter("saturation", saturation)
@@ -699,7 +724,7 @@ func _sync() -> void:
 	sm.set_shader_parameter("drawn_strength", drawn_strength)
 	sm.set_shader_parameter("drawn_outline", drawn_outline)
 	sm.set_shader_parameter("drawn_hatch", drawn_hatch)
-	sm.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale)
+	sm.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale * pattern_scale)
 	sm.set_shader_parameter("drawn_paper", drawn_paper)
 	sm.set_shader_parameter("drawn_ink", drawn_ink)
 	sm.set_shader_parameter("drawn_edge_threshold", drawn_edge_threshold)
@@ -722,6 +747,7 @@ func _sync() -> void:
 	sm.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
 	sm.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
 	sm.set_shader_parameter("newspaper_background", newspaper_background)
+	sm.set_shader_parameter("newspaper_detail", newspaper_detail)
 	sm.set_shader_parameter("watercolor_enabled", use_watercolor)
 	sm.set_shader_parameter("watercolor_strength", watercolor_strength)
 	sm.set_shader_parameter("watercolor_bleed", watercolor_bleed)
@@ -758,6 +784,11 @@ func cycle_filter() -> void:
 ## Turn the whole overlay on/off.
 func toggle_enabled() -> void:
 	enabled = not enabled
+
+
+## Re-rolls the random pattern of the procedural styles.
+func randomize_seed() -> void:
+	drawn_seed = fmod(float(randi()) + 0.5, 1000.0)
 
 
 ## Current filter display name (e.g. "Comic").

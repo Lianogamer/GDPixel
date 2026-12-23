@@ -263,6 +263,10 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 	set(value):
 		newspaper_background = value
 		_sync_all()
+@export_range(0.0, 1.0, 0.01) var newspaper_detail: float = 0.0:
+	set(value):
+		newspaper_detail = value
+		_sync_all()
 
 @export_group("Watercolor Filter")
 @export var watercolor_enabled: bool = false:
@@ -744,6 +748,7 @@ func _sync_overlay_material() -> void:
 	_overlay_material.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
 	_overlay_material.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
 	_overlay_material.set_shader_parameter("newspaper_background", newspaper_background)
+	_overlay_material.set_shader_parameter("newspaper_detail", newspaper_detail)
 	_overlay_material.set_shader_parameter("watercolor_enabled", watercolor_enabled)
 	_overlay_material.set_shader_parameter("watercolor_strength", watercolor_strength)
 	_overlay_material.set_shader_parameter("watercolor_bleed", watercolor_bleed)
@@ -804,6 +809,7 @@ func _sync_canvas_materials() -> void:
 			sm.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
 			sm.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
 			sm.set_shader_parameter("newspaper_background", newspaper_background)
+			sm.set_shader_parameter("newspaper_detail", newspaper_detail)
 			sm.set_shader_parameter("watercolor_enabled", watercolor_enabled)
 			sm.set_shader_parameter("watercolor_strength", watercolor_strength)
 			sm.set_shader_parameter("watercolor_bleed", watercolor_bleed)
@@ -861,6 +867,7 @@ func _sync_3d_materials() -> void:
 		sm.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
 		sm.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
 		sm.set_shader_parameter("newspaper_background", newspaper_background)
+		sm.set_shader_parameter("newspaper_detail", newspaper_detail)
 		sm.set_shader_parameter("watercolor_enabled", watercolor_enabled)
 		sm.set_shader_parameter("watercolor_strength", watercolor_strength)
 		sm.set_shader_parameter("watercolor_bleed", watercolor_bleed)
