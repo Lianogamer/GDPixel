@@ -67,6 +67,7 @@ Ein einziger `ColorRect` für alle Screen-/Bereichs-Filter. Einfach in die Szene
 | `Spray` | Sprühfarbe / Graffiti mit Overspray |
 | `Glitch` | Datamosh-Glitch mit Block-Artefakten |
 | `Punch Card` | Lochkarte |
+| `Cardboard` | Karton mit Riffelung, Klebeband, Knicken und ausgefransten Rändern |
 | `Watercolor / Painting` | Gemälde auf Leinwand (Öl-/Aquarell-Look: Pinselstriche, Pigmentkanten, Impasto-Relief, Canvas-Gewebe) |
 | `Newspaper / Halftone` | Zeitungs-Halftone (Rasterpunkte, Papierstruktur, Druckerschwärze) |
 | `CRT / VFX` | Chromatic Aberration, Vignette, Noise, Scanlines |

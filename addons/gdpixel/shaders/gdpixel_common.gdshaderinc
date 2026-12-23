@@ -1606,6 +1606,66 @@ vec3 gdp_punchcard(vec3 base, vec2 p, float contrast, float rnd, float seed, flo
 	return clamp(col, 0.0, 1.0);
 }
 
+
+// Cardboard: kraft-paper print with corrugated flutes, creases, tape and
+// frayed/torn edges that expose the corrugated inner layer.
+vec3 gdp_cardboard(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 5.7, seed * 3.1);
+	float lum = luminance(base);
+	lum = clamp((lum - 0.5) * contrast + 0.5, 0.0, 1.0);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	// Kraft paper tone, warmed by the picture hue.
+	vec3 kraft = mix(vec3(0.55, 0.40, 0.22), vec3(0.90, 0.77, 0.55), smoothstep(0.05, 0.95, lum));
+	kraft = mix(kraft, hsv2rgb(vec3(hsv.x, hsv.y * 0.45, luminance(kraft))), 0.20);
+	// The picture is printed on the cardboard with slightly worn ink.
+	vec3 print_col = mix(base * vec3(0.95, 0.82, 0.62), kraft, 0.25);
+	vec3 col = mix(kraft, print_col, 0.62);
+	// Corrugated flutes (fine ridges, direction re-rolled by the seed).
+	float flute_ang = (hash21(vec2(seed, 4.1)) - 0.5) * 0.4;
+	float fc = cos(flute_ang);
+	float fs = sin(flute_ang);
+	vec2 fq = vec2(q.x * fc + q.y * fs, -q.x * fs + q.y * fc);
+	float flute = sin((fq.y + fbm2(q * 0.02) * 10.0) * 2.8);
+	col *= 0.94 + 0.10 * flute;
+	// Paper fibers.
+	col *= 0.93 + 0.14 * vnoise(vec2(q.x * 0.55, q.y * 0.08) + seed);
+	col *= 0.96 + 0.08 * vnoise(q * 0.35);
+	// Creases / bent cardboard.
+	float crease_n = fbm2(q * 0.008 + seed * 2.0);
+	float crease = smoothstep(0.020, 0.0, abs(crease_n - 0.5));
+	col = mix(col, col * 1.20 + 0.04, crease * 0.7);
+	col *= 1.0 - smoothstep(0.030, 0.0, abs(crease_n - 0.53)) * 0.18;
+	// Yellowed, glossy packing tape.
+	float ta = hash21(vec2(seed, 6.3)) * 3.14159;
+	vec2 tr = vec2(q.x * cos(ta) + q.y * sin(ta), -q.x * sin(ta) + q.y * cos(ta));
+	float tape_band = smoothstep(38.0, 34.0, abs(tr.y - (hash21(vec2(seed, 2.9)) - 0.5) * 240.0));
+	float tape_len = smoothstep(170.0, 140.0, abs(tr.x - (hash21(vec2(seed, 8.1)) - 0.5) * 260.0));
+	float tape = tape_band * tape_len;
+	col = mix(col, col * vec3(1.08, 1.05, 0.84) + vec3(0.07, 0.06, 0.02), tape * 0.55);
+	col += vec3(0.12) * tape * pow(max(sin(tr.y * 0.5 + tr.x * 0.2), 0.0), 6.0) * 0.5;
+	// Scuffs and dirt.
+	float dirt = smoothstep(0.55, 0.85, fbm2(q * 0.02 + 9.0)) * 0.20;
+	col = mix(col, vec3(0.30, 0.20, 0.12), dirt);
+	// Crushed dents in the cardboard.
+	float dent_n = fbm2(q * 0.015 + 4.0);
+	col *= 1.0 - smoothstep(0.030, 0.0, abs(dent_n - 0.55)) * 0.15;
+	col += vec3(0.05, 0.04, 0.02) * smoothstep(0.020, 0.0, abs(dent_n - 0.52)) * 0.5;
+	// Frayed / torn edges: the top layer is ripped away and exposes the
+	// corrugated inner layer, with a ragged rim and a soft shadow.
+	float rag = (vnoise(q * 0.45) - 0.5) * 0.10 + (vnoise(q * 0.12 + 3.0) - 0.5) * 0.16;
+	float e = edge + rag;
+	float th = 0.08 + clamp(edge_threshold, 0.0, 1.0) * 0.40;
+	float tear = smoothstep(th, th + 0.05, e) * clamp(outline, 0.0, 2.0);
+	float ridge = 0.5 + 0.5 * sin((q.x * 0.9 + q.y * 0.9) + fbm2(q * 0.05) * 3.0);
+	vec3 inner = mix(vec3(0.32, 0.20, 0.08), vec3(1.0, 0.90, 0.70), ridge);
+	col = mix(col, inner, clamp(tear, 0.0, 0.95));
+	float rim = smoothstep(th, th + 0.03, e) * (1.0 - smoothstep(th + 0.06, th + 0.14, e));
+	col = mix(col, vec3(0.96, 0.87, 0.70), rim * 0.45);
+	col = mix(col, vec3(0.20, 0.13, 0.07), smoothstep(th + 0.14, th + 0.30, e) * 0.45);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
 // Unified dispatch for every drawn/print style used by all three shaders.
 vec3 gdp_drawn_style(int mode, vec3 base, float edge, vec2 p,
 	float outline, float hatch, float hatch_scale, float edge_threshold,
@@ -1701,7 +1761,9 @@ vec3 gdp_drawn_style(int mode, vec3 base, float edge, vec2 p,
 		return gdp_spray(base, edge, p, contrast, rnd, seed, mono);
 	} else if (mode == 43) {
 		return gdp_glitch(base, edge, p, contrast, rnd, seed, mono);
-	} else {
+	} else if (mode == 44) {
 		return gdp_punchcard(base, p, contrast, rnd, seed, mono);
+	} else {
+		return gdp_cardboard(base, edge, p, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
 	}
 }

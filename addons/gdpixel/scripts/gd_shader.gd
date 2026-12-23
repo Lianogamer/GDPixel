@@ -66,6 +66,7 @@ enum Filter {
 	SPRAY,  ## Spray paint.
 	GLITCH,  ## Datamosh glitch.
 	PUNCHCARD,  ## Punch card.
+	CARDBOARD,  ## Cardboard / kraft paper.
 	WATERCOLOR,  ## Canvas painting / watercolor.
 	NEWSPAPER,   ## Newspaper halftone.
 	CRT,         ## CRT / VFX.
@@ -120,6 +121,7 @@ const FILTER_NAMES: PackedStringArray = [
 	"Spray",
 	"Glitch",
 	"Punch Card",
+	"Cardboard",
 	"Watercolor",
 	"Newspaper",
 	"CRT",
@@ -184,6 +186,7 @@ var _preset_lock: bool = false
 	"Spray",
 	"Glitch",
 	"Punch Card",
+	"Cardboard",
 	"Watercolor / Painting",
 	"Newspaper / Halftone",
 	"CRT / VFX",
@@ -296,15 +299,15 @@ var _preset_lock: bool = false
 
 @export_group("Drawn / Style Settings")
 ## Drawn style (set automatically by the matching filter preset; selectable in Custom mode).
-@export_enum("Sketch", "Ink", "Comic", "Woodcut", "Chalk", "Mosaic", "Glass", "Pointillism", "Crayon", "Blueprint", "Risograph", "Stained Glass", "Halftone", "VHS", "Thermal", "Night Vision", "Game Boy", "Sepia", "Neon", "Pop Art", "Cross-stitch", "Knit", "Beads", "Quilt", "ASCII", "Jigsaw", "Lego", "Camo", "Tie-Dye", "Holographic", "Marble", "Wood Grain", "Rust", "Photocopy", "Dot Matrix", "Etching", "Clay", "Felt", "Paper Cutout", "Low Poly", "Mondrian", "Sticker", "Spray", "Glitch", "Punch Card") var drawn_mode: int = 0:
+@export_enum("Sketch", "Ink", "Comic", "Woodcut", "Chalk", "Mosaic", "Glass", "Pointillism", "Crayon", "Blueprint", "Risograph", "Stained Glass", "Halftone", "VHS", "Thermal", "Night Vision", "Game Boy", "Sepia", "Neon", "Pop Art", "Cross-stitch", "Knit", "Beads", "Quilt", "ASCII", "Jigsaw", "Lego", "Camo", "Tie-Dye", "Holographic", "Marble", "Wood Grain", "Rust", "Photocopy", "Dot Matrix", "Etching", "Clay", "Felt", "Paper Cutout", "Low Poly", "Mondrian", "Sticker", "Spray", "Glitch", "Punch Card", "Cardboard") var drawn_mode: int = 0:
 	set(v):
-		v = clampi(v, 0, 44)
+		v = clampi(v, 0, 45)
 		if drawn_mode == v:
 			return
 		drawn_mode = v
 		if _preset_lock:
 			return
-		if filter >= Filter.SKETCH and filter <= Filter.PUNCHCARD:
+		if filter >= Filter.SKETCH and filter <= Filter.CARDBOARD:
 			filter = v + Filter.SKETCH
 			return
 		_sync()
@@ -628,7 +631,7 @@ func _validate_property(property: Dictionary) -> void:
 
 
 func _is_drawn_filter(f: int) -> bool:
-	return f >= Filter.SKETCH and f <= Filter.PUNCHCARD
+	return f >= Filter.SKETCH and f <= Filter.CARDBOARD
 
 
 func _is_pixelate_layer_active() -> bool:
