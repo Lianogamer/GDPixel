@@ -80,6 +80,7 @@ uniform float watercolor_lighten : hint_range(-0.5, 0.5, 0.01) = 0.03;
 varying float v_affine_w;
 
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float luminance(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -158,41 +159,66 @@ void fragment() {
 	vec3 final_rgb = col.rgb;
 	if (drawn_enabled) {
 		float lum = dot(final_rgb, vec3(0.2126, 0.7152, 0.0722));
-		float grain = (hash21(FRAGCOORD.xy) - 0.5) * drawn_paper * drawn_strength;
-		float paper = 1.0 - abs(grain) * 0.6;
-		vec2 pp = FRAGCOORD.xy / max(drawn_hatch_scale, 1.0);
-		float hatch = 1.0;
-		float hatch_a = smoothstep(0.75, 0.35, lum);
-		float hatch_b = smoothstep(0.45, 0.10, lum);
-		float hatch_c = smoothstep(0.25, 0.02, lum);
-		float line1 = abs(sin((pp.x + pp.y) * 3.14159));
-		float line2 = abs(sin((pp.x - pp.y) * 3.14159));
-		float line3 = abs(sin(pp.y * 6.28318));
-		hatch -= hatch_a * step(line1, 0.18) * 0.35 * drawn_hatch;
-		hatch -= hatch_b * step(line2, 0.16) * 0.35 * drawn_hatch;
-		hatch -= hatch_c * step(line3, 0.14) * 0.25 * drawn_hatch;
-		hatch = clamp(hatch, 0.15, 1.0);
-		vec3 ink_base = vec3(lum) * vec3(0.92, 0.90, 0.85);
-		vec3 drawn = mix(final_rgb, ink_base, clamp(drawn_ink * drawn_strength, 0.0, 1.0));
-		drawn *= paper;
-		drawn *= hatch;
+		float grain = (hash21(FRAGCOORD.xy) - 0.5);
+		float paper_noise = hash21(floor(FRAGCOORD.xy / 2.0));
+		vec3 paper_col = vec3(0.97, 0.95, 0.91);
+		vec2 p = FRAGCOORD.xy / max(drawn_hatch_scale, 1.0);
 
-		if (drawn_mode == 1) {
-			vec3 ink_paper = vec3(0.97, 0.96, 0.93);
-			vec3 inked = mix(ink_paper, vec3(0.05), 1.0 - lum);
-			drawn = mix(drawn, inked, 0.65 * drawn_strength);
-		} else if (drawn_mode == 2) {
-			float bands = float(drawn_comic_bands);
-			vec3 comic = floor(clamp(final_rgb, 0.0, 1.0) * bands) / bands;
-			comic = mix(comic, final_rgb, 0.25);
-			comic = (comic - 0.5) * 1.15 + 0.5;
-			drawn = mix(drawn, comic, 0.8);
+		if (drawn_mode == 2) {
+			float bands = max(float(drawn_comic_bands), 2.0);
+			vec3 comic = floor(clamp(final_rgb, 0.0, 1.0) * bands + 0.15) / bands;
+			comic = mix(comic, final_rgb, 0.15);
+			float l2 = luminance(comic);
+			comic = mix(vec3(l2), comic, 1.25 + drawn_strength * 0.15);
+			comic = (comic - 0.5) * (1.05 + drawn_contrast * 0.1) + 0.5;
+			float shadow = smoothstep(0.55, 0.15, lum);
+			float dots = step(0.82, sin((p.x + p.y) * 3.14159) * 0.5 + 0.5);
+			comic *= 1.0 - shadow * dots * 0.08 * drawn_hatch;
+			vec3 drawn = comic;
+			if (drawn_mono) { float dl = dot(drawn, vec3(0.2126,0.7152,0.0722)); drawn = vec3(dl); }
+			final_rgb = clamp(mix(final_rgb, drawn, clamp(drawn_strength, 0.0, 1.0)), vec3(0.0), vec3(1.0));
+		} else if (drawn_mode == 1) {
+			vec3 ink_base = mix(final_rgb, vec3(lum), clamp(drawn_ink, 0.0, 1.0));
+			float hatch = 1.0;
+			float a1 = smoothstep(0.75, 0.35, lum);
+			float a2 = smoothstep(0.45, 0.10, lum);
+			float a3 = smoothstep(0.25, 0.02, lum);
+			float l1 = abs(sin((p.x + p.y + grain * drawn_wobble) * 3.14159));
+			float l2 = abs(sin((p.x - p.y - grain * drawn_wobble) * 3.14159));
+			float l3 = abs(sin((p.y + grain * drawn_wobble * 0.5) * 6.28318));
+			hatch -= a1 * step(l1, 0.16) * 0.35 * drawn_hatch;
+			hatch -= a2 * step(l2, 0.14) * 0.35 * drawn_hatch;
+			hatch -= a3 * step(l3, 0.12) * 0.22 * drawn_hatch;
+			hatch = clamp(hatch, 0.1, 1.0);
+			vec3 inked = mix(paper_col, ink_base * hatch, 0.92);
+			inked *= 1.0 - (paper_noise - 0.5) * drawn_paper * 0.2;
+			inked = (inked - 0.5) * drawn_contrast + 0.5;
+			if (drawn_mono) { float dl = dot(inked, vec3(0.2126,0.7152,0.0722)); inked = vec3(dl); }
+			final_rgb = clamp(mix(final_rgb, inked, clamp(drawn_strength, 0.0, 1.0)), vec3(0.0), vec3(1.0));
+		} else {
+			vec3 base = mix(final_rgb, vec3(lum) * vec3(0.95, 0.93, 0.90), clamp(drawn_ink * 0.7, 0.0, 1.0));
+			float hatch = 1.0;
+			float s1 = p.x + p.y + (paper_noise - 0.5) * drawn_wobble * 0.8;
+			float s2 = p.x * 0.8 - p.y * 1.1 + (paper_noise - 0.5) * drawn_wobble * 0.6;
+			float s3 = p.y * 1.3 + p.x * 0.15 + grain * drawn_wobble * 0.3;
+			float s4 = p.x * 1.6 - p.y * 0.2;
+			float l1 = abs(fract(s1 * 0.55) - 0.5);
+			float l2 = abs(fract(s2 * 0.65) - 0.5);
+			float l3 = abs(fract(s3 * 0.85) - 0.5);
+			float l4 = abs(fract(s4 * 0.35) - 0.5);
+			float dark = 1.0 - lum;
+			hatch -= smoothstep(0.28, 0.06, l1) * smoothstep(0.15, 0.55, dark) * 0.35 * drawn_hatch;
+			hatch -= smoothstep(0.24, 0.05, l2) * smoothstep(0.35, 0.75, dark) * 0.32 * drawn_hatch;
+			hatch -= smoothstep(0.20, 0.04, l3) * smoothstep(0.55, 0.90, dark) * 0.28 * drawn_hatch;
+			hatch -= smoothstep(0.30, 0.08, l4) * smoothstep(0.70, 0.98, dark) * 0.20 * drawn_hatch;
+			hatch += (grain * 0.08 * drawn_paper);
+			hatch = clamp(hatch, 0.08, 1.0);
+			vec3 sketched = mix(paper_col, base * hatch, 0.95);
+			sketched *= 1.0 - (paper_noise - 0.5) * drawn_paper * 0.28;
+			sketched = (sketched - 0.5) * drawn_contrast + 0.5;
+			if (drawn_mono) { float dl = dot(sketched, vec3(0.2126,0.7152,0.0722)); sketched = vec3(dl); }
+			final_rgb = clamp(mix(final_rgb, sketched, clamp(drawn_strength, 0.0, 1.0)), vec3(0.0), vec3(1.0));
 		}
-
-		if (drawn_mono) { float dl = dot(drawn, vec3(0.2126,0.7152,0.0722)); drawn = vec3(dl); }
-		drawn = (drawn - 0.5) * drawn_contrast + 0.5;
-		drawn = mix(drawn, mix(drawn, final_rgb, 0.5), drawn_detail * 0.35);
-		final_rgb = clamp(mix(drawn, drawn * vec3(1.02, 1.0, 0.96), 0.5), vec3(0.0), vec3(1.0));
 	}
 
 	if (newspaper_enabled) {

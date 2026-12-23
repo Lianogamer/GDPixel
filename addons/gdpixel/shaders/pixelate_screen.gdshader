@@ -185,73 +185,109 @@ void fragment() {
 	vec3 final_rgb = col.rgb;
 
 	if (drawn_enabled) {
-		vec2 wob = vec2((hash21(FRAGCOORD.xy + vec2(1.3, 2.7)) - 0.5), (hash21(FRAGCOORD.xy + vec2(5.2, 9.1)) - 0.5)) * (drawn_wobble * drawn_strength / tex_size);
+		vec2 texel = 1.0 / tex_size;
+		// Hand-drawn wobble (shifts sampling slightly).
+		float wn = hash21(floor(FRAGCOORD.xy / 3.0));
+		float wn2 = hash21(floor(FRAGCOORD.xy / 3.0) + vec2(9.2, 1.7));
+		vec2 wob = (vec2(wn, wn2) - 0.5) * texel * (2.0 + drawn_wobble * 3.0) * drawn_strength;
 		vec2 suv = clamp(SCREEN_UV + wob, 0.0, 1.0);
-		vec2 px1 = 1.0 / tex_size;
-		float tl = luminance(texture(screen_texture, clamp(suv + px1 * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
-		float  l = luminance(texture(screen_texture, clamp(suv + px1 * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
-		float bl = luminance(texture(screen_texture, clamp(suv + px1 * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
-		float  t = luminance(texture(screen_texture, clamp(suv + px1 * vec2( 0.0, -1.0), 0.0, 1.0)).rgb);
-		float  b = luminance(texture(screen_texture, clamp(suv + px1 * vec2( 0.0,  1.0), 0.0, 1.0)).rgb);
-		float tr = luminance(texture(screen_texture, clamp(suv + px1 * vec2( 1.0, -1.0), 0.0, 1.0)).rgb);
-		float  r = luminance(texture(screen_texture, clamp(suv + px1 * vec2( 1.0,  0.0), 0.0, 1.0)).rgb);
-		float br = luminance(texture(screen_texture, clamp(suv + px1 * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
+
+		// Edge detection (Sobel).
+		float tl = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
+		float  l = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
+		float bl = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
+		float  t = luminance(texture(screen_texture, clamp(suv + texel * vec2( 0.0, -1.0), 0.0, 1.0)).rgb);
+		float  b = luminance(texture(screen_texture, clamp(suv + texel * vec2( 0.0,  1.0), 0.0, 1.0)).rgb);
+		float tr = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0, -1.0), 0.0, 1.0)).rgb);
+		float  r = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0,  0.0), 0.0, 1.0)).rgb);
+		float br = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
 		float gx = -tl - 2.0*l - bl + tr + 2.0*r + br;
 		float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
 		float edge_raw = sqrt(gx*gx + gy*gy);
-		float edge = clamp(smoothstep(drawn_edge_threshold, drawn_edge_threshold + 0.35, edge_raw) * drawn_outline * drawn_strength, 0.0, 1.0);
+		float edge = clamp(smoothstep(drawn_edge_threshold, drawn_edge_threshold + 0.25, edge_raw) * drawn_outline * drawn_strength, 0.0, 1.0);
 
-		float grain = (hash21(FRAGCOORD.xy) - 0.5) * drawn_paper * drawn_strength;
-		float paper = 1.0 - abs(grain) * 0.6;
 		float lum = luminance(final_rgb);
 		vec2 p = FRAGCOORD.xy / max(drawn_hatch_scale, 1.0);
+		float grain = (hash21(FRAGCOORD.xy) - 0.5);
+		float paper_noise = hash21(floor(FRAGCOORD.xy / 2.0));
+		vec3 paper_col = vec3(0.97, 0.95, 0.91);
 
-		float hatch = 1.0;
-		float hatch_a = smoothstep(0.75, 0.35, lum);
-		float hatch_b = smoothstep(0.45, 0.10, lum);
-		float hatch_c = smoothstep(0.25, 0.02, lum);
-		float line1 = abs(sin((p.x + p.y) * 3.14159));
-		float line2 = abs(sin((p.x - p.y) * 3.14159));
-		float line3 = abs(sin(p.y * 6.28318));
-		hatch -= hatch_a * step(line1, 0.18) * 0.35 * drawn_hatch;
-		hatch -= hatch_b * step(line2, 0.16) * 0.35 * drawn_hatch;
-		hatch -= hatch_c * step(line3, 0.14) * 0.25 * drawn_hatch;
-		hatch = clamp(hatch, 0.15, 1.0);
-
-		vec3 ink_base = vec3(lum) * vec3(0.92, 0.90, 0.85);
-		vec3 drawn = mix(final_rgb, ink_base, clamp(drawn_ink * drawn_strength, 0.0, 1.0));
-		drawn *= paper;
-		drawn *= hatch;
-
-		if (drawn_mode == 1) {
-			// Ink: stronger outlines, whiter paper, less color.
-			vec3 ink_paper = vec3(0.97, 0.96, 0.93);
-			vec3 inked = mix(ink_paper, vec3(0.05), 1.0 - lum);
-			drawn = mix(drawn, inked, 0.55 * drawn_strength);
-			edge = clamp(edge * 1.6 + step(0.18, edge) * 0.2, 0.0, 1.0);
-			drawn = mix(drawn, vec3(0.02), edge);
-		} else if (drawn_mode == 2) {
-			// Comic: bold edges, punchy colors, cel-ish bands.
-			float bands = float(drawn_comic_bands);
-			vec3 comic = floor(clamp(final_rgb, 0.0, 1.0) * bands) / bands;
-			comic = mix(comic, final_rgb, 0.25);
-			comic = (comic - 0.5) * 1.15 + 0.5;
-			drawn = mix(drawn, comic, 0.75);
-			edge = smoothstep(0.12, 0.45, edge) * (0.9 * drawn_strength);
-			drawn = mix(drawn, vec3(0.02), clamp(edge, 0.0, 1.0));
+		if (drawn_mode == 2) {
+			// Comic (Fortnite-like): bold outlines, saturated cel bands, clean shading.
+			float bands = max(float(drawn_comic_bands), 2.0);
+			vec3 comic = floor(clamp(final_rgb, 0.0, 1.0) * bands + 0.15) / bands;
+			comic = mix(comic, final_rgb, 0.15);
+			float l2 = luminance(comic);
+			comic = mix(vec3(l2), comic, 1.25 + drawn_strength * 0.15);
+			comic = (comic - 0.5) * (1.05 + drawn_contrast * 0.1) + 0.5;
+			// subtle shadow hatch/dots
+			float shadow = smoothstep(0.55, 0.15, lum);
+			float dots = step(0.82, sin((p.x + p.y) * 3.14159) * 0.5 + 0.5);
+			comic *= 1.0 - shadow * dots * 0.08 * drawn_hatch;
+			// bold outline
+			float cedge = smoothstep(0.08, 0.28, edge_raw * drawn_outline * (0.8 + drawn_strength * 0.4));
+			vec3 ink_line = vec3(0.03, 0.03, 0.04);
+			vec3 drawn = mix(comic, ink_line, clamp(cedge, 0.0, 1.0));
+			// slight paper/grain
+			drawn *= 1.0 - (paper_noise - 0.5) * drawn_paper * 0.08;
+			if (drawn_mono) { float dl = luminance(drawn); drawn = vec3(dl); }
+			final_rgb = clamp(mix(final_rgb, drawn, clamp(drawn_strength, 0.0, 1.0)), vec3(0.0), vec3(1.0));
+		} else if (drawn_mode == 1) {
+			// Ink: clear ink lines on paper.
+			vec3 ink_base = mix(final_rgb, vec3(lum), clamp(drawn_ink, 0.0, 1.0));
+			float hatch = 1.0;
+			float a1 = smoothstep(0.75, 0.35, lum);
+			float a2 = smoothstep(0.45, 0.10, lum);
+			float a3 = smoothstep(0.25, 0.02, lum);
+			float l1 = abs(sin((p.x + p.y + grain * drawn_wobble) * 3.14159));
+			float l2 = abs(sin((p.x - p.y - grain * drawn_wobble) * 3.14159));
+			float l3 = abs(sin((p.y + grain * drawn_wobble * 0.5) * 6.28318));
+			hatch -= a1 * step(l1, 0.16) * 0.35 * drawn_hatch;
+			hatch -= a2 * step(l2, 0.14) * 0.35 * drawn_hatch;
+			hatch -= a3 * step(l3, 0.12) * 0.22 * drawn_hatch;
+			hatch = clamp(hatch, 0.1, 1.0);
+			vec3 inked = mix(paper_col, ink_base * hatch, 0.92);
+			float iedge = clamp(smoothstep(0.06, 0.22, edge_raw * drawn_outline * 1.4) * (0.8 + drawn_strength * 0.4), 0.0, 1.0);
+			inked = mix(inked, vec3(0.02), iedge);
+			inked *= 1.0 - (paper_noise - 0.5) * drawn_paper * 0.2;
+			inked = (inked - 0.5) * drawn_contrast + 0.5;
+			if (drawn_mono) { float dl = luminance(inked); inked = vec3(dl); }
+			final_rgb = clamp(mix(final_rgb, inked, clamp(drawn_strength, 0.0, 1.0)), vec3(0.0), vec3(1.0));
 		} else {
-			// Sketch
-			drawn = mix(drawn, vec3(0.05, 0.04, 0.04), edge);
-		}
+			// Sketch: pencil strokes / hand-drawn.
+			vec3 base = mix(final_rgb, vec3(lum) * vec3(0.95, 0.93, 0.90), clamp(drawn_ink * 0.7, 0.0, 1.0));
+			float hatch = 1.0;
+			// Pencil stroke layers at different angles.
+			float s1 = p.x + p.y + (paper_noise - 0.5) * drawn_wobble * 0.8;
+			float s2 = p.x * 0.8 - p.y * 1.1 + (paper_noise - 0.5) * drawn_wobble * 0.6;
+			float s3 = p.y * 1.3 + p.x * 0.15 + grain * drawn_wobble * 0.3;
+			float s4 = p.x * 1.6 - p.y * 0.2;
+			float l1 = abs(fract(s1 * 0.55) - 0.5);
+			float l2 = abs(fract(s2 * 0.65) - 0.5);
+			float l3 = abs(fract(s3 * 0.85) - 0.5);
+			float l4 = abs(fract(s4 * 0.35) - 0.5);
+			float dark = 1.0 - lum;
+			hatch -= smoothstep(0.28, 0.06, l1) * smoothstep(0.15, 0.55, dark) * 0.35 * drawn_hatch;
+			hatch -= smoothstep(0.24, 0.05, l2) * smoothstep(0.35, 0.75, dark) * 0.32 * drawn_hatch;
+			hatch -= smoothstep(0.20, 0.04, l3) * smoothstep(0.55, 0.90, dark) * 0.28 * drawn_hatch;
+			hatch -= smoothstep(0.30, 0.08, l4) * smoothstep(0.70, 0.98, dark) * 0.20 * drawn_hatch;
+			// Broken pencil grain
+			hatch += (grain * 0.08 * drawn_paper);
+			hatch = clamp(hatch, 0.08, 1.0);
 
-		if (drawn_mono) {
-			float dl = luminance(drawn);
-			drawn = vec3(dl);
+			vec3 sketched = mix(paper_col, base * hatch, 0.95);
+			// Sketchy outline (slightly rough).
+			float rough = (hash21(floor(FRAGCOORD.xy / 2.0) + vec2(3.1, 7.7)) - 0.5) * 0.08 * drawn_wobble;
+			float sedge = clamp(smoothstep(drawn_edge_threshold + rough, drawn_edge_threshold + 0.22 + rough, edge_raw) * drawn_outline * drawn_strength, 0.0, 1.0);
+			// double-stroke hint
+			float sedge2 = clamp(smoothstep(drawn_edge_threshold + 0.05, drawn_edge_threshold + 0.30, edge_raw) * drawn_outline * 0.45 * drawn_strength, 0.0, 1.0);
+			sketched = mix(sketched, vec3(0.12, 0.10, 0.10), max(sedge, sedge2 * 0.5));
+			sketched *= 1.0 - (paper_noise - 0.5) * drawn_paper * 0.28;
+			sketched = (sketched - 0.5) * drawn_contrast + 0.5;
+			sketched = mix(sketched, mix(sketched, final_rgb, 0.35), drawn_detail * 0.25);
+			if (drawn_mono) { float dl = luminance(sketched); sketched = vec3(dl); }
+			final_rgb = clamp(mix(final_rgb, sketched, clamp(drawn_strength, 0.0, 1.0)), vec3(0.0), vec3(1.0));
 		}
-		drawn = (drawn - 0.5) * drawn_contrast + 0.5;
-		drawn = mix(drawn, mix(drawn, final_rgb, 0.5), drawn_detail * 0.35);
-		drawn = mix(drawn, drawn * vec3(1.02, 1.0, 0.96), 0.5);
-		final_rgb = clamp(drawn, vec3(0.0), vec3(1.0));
 	}
 
 	if (newspaper_enabled) {
