@@ -9,9 +9,9 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 @export_group("Newspaper")
 @export_range(0.0, 2.0, 0.01) var strength: float = 1.0:
 	set(v): strength = v; _sync()
-@export_range(1.0, 32.0, 0.5) var dot_scale: float = 6.0:
+@export_range(1.0, 32.0, 0.5) var dot_scale: float = 7.5:
 	set(v): dot_scale = v; _sync()
-@export_range(0.1, 4.0, 0.01) var dot_contrast: float = 1.2:
+@export_range(0.1, 4.0, 0.01) var dot_contrast: float = 1.15:
 	set(v): dot_contrast = v; _sync()
 @export_range(0.0, 1.0, 0.01) var mono: float = 1.0:
 	set(v): mono = v; _sync()

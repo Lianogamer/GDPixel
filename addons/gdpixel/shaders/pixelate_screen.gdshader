@@ -1,5 +1,7 @@
 shader_type canvas_item;
 
+#include "res://addons/gdpixel/shaders/gdpixel_common.gdshaderinc"
+
 uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
 
 // Size of one pixel block in screen pixels.
@@ -44,7 +46,7 @@ uniform float drawn_outline : hint_range(0.0, 4.0, 0.01) = 1.2;
 // Hatching/shading line intensity.
 uniform float drawn_hatch : hint_range(0.0, 2.0, 0.01) = 0.8;
 // Hatch line density.
-uniform float drawn_hatch_scale : hint_range(1.0, 64.0, 0.5) = 10.0;
+uniform float drawn_hatch_scale : hint_range(1.0, 64.0, 0.5) = 16.0;
 // Paper/grain amount.
 uniform float drawn_paper : hint_range(0.0, 1.0, 0.01) = 0.15;
 // Ink darkness/color mix (0 = keep color, 1 = inky monochrome).
@@ -64,9 +66,9 @@ uniform float drawn_contrast : hint_range(0.0, 3.0, 0.01) = 1.0;
 uniform bool newspaper_enabled = false;
 uniform float newspaper_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 // Dot cell size in pixels.
-uniform float newspaper_scale : hint_range(1.0, 32.0, 0.5) = 6.0;
+uniform float newspaper_scale : hint_range(1.0, 32.0, 0.5) = 7.5;
 // Dot contrast/sharpness.
-uniform float newspaper_contrast : hint_range(0.1, 4.0, 0.01) = 1.2;
+uniform float newspaper_contrast : hint_range(0.1, 4.0, 0.01) = 1.15;
 // Mix between original color and B/W newspaper (1 = full newspaper).
 uniform float newspaper_mono : hint_range(0.0, 1.0, 0.01) = 1.0;
 // Paper tint amount.
@@ -84,17 +86,17 @@ uniform float newspaper_background : hint_range(0.0, 1.0, 0.01) = 0.0;
 uniform bool watercolor_enabled = false;
 uniform float watercolor_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 // Bleed/smudge radius in pixels.
-uniform float watercolor_bleed : hint_range(0.0, 8.0, 0.1) = 2.5;
+uniform float watercolor_bleed : hint_range(0.0, 8.0, 0.1) = 3.0;
 // Paper texture strength.
-uniform float watercolor_paper : hint_range(0.0, 1.0, 0.01) = 0.25;
+uniform float watercolor_paper : hint_range(0.0, 1.0, 0.01) = 0.35;
 // Color grain/noise.
 uniform float watercolor_grain : hint_range(0.0, 1.0, 0.01) = 0.08;
 // Darken edges like pigment pooling.
 uniform float watercolor_edge : hint_range(0.0, 2.0, 0.01) = 0.6;
 // Color boost.
-uniform float watercolor_saturation : hint_range(0.0, 3.0, 0.01) = 1.15;
-uniform float watercolor_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
-uniform float watercolor_lighten : hint_range(-0.5, 0.5, 0.01) = 0.03;
+uniform float watercolor_saturation : hint_range(0.0, 3.0, 0.01) = 1.22;
+uniform float watercolor_detail : hint_range(0.0, 1.0, 0.01) = 0.30;
+uniform float watercolor_lighten : hint_range(-0.5, 0.5, 0.01) = 0.04;
 
 uniform bool crt_enabled = false;
 uniform float crt_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
@@ -125,14 +127,8 @@ vec3 apply_color_adjust(vec3 c) {
 	return clamp(c, vec3(0.0), vec3(1.0));
 }
 
-float luminance(vec3 c) {
-	return dot(c, vec3(0.2126, 0.7152, 0.0722));
-}
-
-float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
+vec3 sample_src(vec2 uv) {
+	return texture(screen_texture, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
 }
 
 void fragment() {
@@ -142,239 +138,121 @@ void fragment() {
 	bool do_adjust = abs(contrast - 1.0) > 0.001 || abs(brightness) > 0.001 || abs(saturation - 1.0) > 0.001;
 	bool do_scan = scanline_strength > 0.001;
 	bool do_fx = drawn_enabled || newspaper_enabled || watercolor_enabled || crt_enabled || use_palette;
-	// Fast path when no effect is active.
 	if (!do_pixel && !do_color && !do_adjust && !do_scan && !do_fx) {
 		COLOR = original;
 	} else {
+		vec2 tex_size = vec2(textureSize(screen_texture, 0));
+		float res_scale = max(1.0, tex_size.y / 720.0);
+		vec2 px = max(pixel_size, 1.0) / tex_size;
+		vec2 snapped_uv = clamp(floor(SCREEN_UV / px) * px + px * 0.5, vec2(0.0), vec2(1.0));
+		vec4 col = do_pixel ? texture(screen_texture, snapped_uv) : original;
 
-	vec2 tex_size = vec2(textureSize(screen_texture, 0));
-	vec2 px = max(pixel_size, 1.0) / tex_size;
-	vec2 snapped_uv = floor(SCREEN_UV / px) * px + px * 0.5;
-	snapped_uv = clamp(snapped_uv, vec2(0.0), vec2(1.0));
-	vec4 col = do_pixel ? texture(screen_texture, snapped_uv) : original;
+		if (color_steps > 0) {
+			float steps = float(color_steps);
+			float d = (dither > 0.0) ? bayer4(FRAGCOORD.xy) * dither : 0.0;
+			col.rgb = floor(clamp(col.rgb + d / steps, vec3(0.0), vec3(1.0)) * steps) / steps;
+		}
+		col.rgb = apply_color_adjust(col.rgb);
 
-	if (color_steps > 0) {
-		float steps = float(color_steps);
-		float d = (dither > 0.0) ? bayer4(FRAGCOORD.xy) * dither : 0.0;
-		col.rgb = floor(clamp(col.rgb + d / steps, vec3(0.0), vec3(1.0)) * steps) / steps;
-	}
-
-	col.rgb = apply_color_adjust(col.rgb);
-
-	if (use_palette) {
-		if (palette_mode == 1) {
-			vec3 best = col.rgb;
-			float best_d = 9999.0;
-			for (int i = 0; i < 256; i++) {
-				if (i >= palette_size) break;
-				float u = (float(i) + 0.5) / float(palette_size);
-				vec3 pcol = texture(palette_texture, vec2(u, 0.5)).rgb;
-				vec3 d = col.rgb - pcol;
-				float dist = dot(d, d);
-				if (dist < best_d) {
-					best_d = dist;
-					best = pcol;
+		if (use_palette) {
+			if (palette_mode == 1) {
+				vec3 best = col.rgb;
+				float best_d = 9999.0;
+				for (int i = 0; i < 256; i++) {
+					if (i >= palette_size) break;
+					float u = (float(i) + 0.5) / float(palette_size);
+					vec3 pcol = texture(palette_texture, vec2(u, 0.5)).rgb;
+					vec3 d = col.rgb - pcol;
+					float dist = dot(d, d);
+					if (dist < best_d) { best_d = dist; best = pcol; }
 				}
+				col.rgb = best;
+			} else {
+				float lum_p = luminance(col.rgb);
+				float idx = clamp(floor(lum_p * float(palette_size)), 0.0, float(palette_size - 1));
+				col.rgb = texture(palette_texture, vec2((idx + 0.5) / float(palette_size), 0.5)).rgb;
 			}
-			col.rgb = best;
-		} else {
-			float lum = dot(col.rgb, vec3(0.2126, 0.7152, 0.0722));
-			float idx = clamp(floor(lum * float(palette_size)), 0.0, float(palette_size - 1));
-			float u = (idx + 0.5) / float(palette_size);
-			col.rgb = texture(palette_texture, vec2(u, 0.5)).rgb;
 		}
-	}
-
-	if (scanline_strength > 0.0) {
-		float line = mod(floor(FRAGCOORD.y), 2.0);
-		col.rgb *= 1.0 - (line * scanline_strength * 0.25);
-	}
-
-	vec4 original = texture(screen_texture, SCREEN_UV);
-	vec3 final_rgb = col.rgb;
-
-	if (drawn_enabled) {
-		vec2 texel = 1.0 / tex_size;
-		// Hand-drawn wobble (shifts sampling slightly).
-		float wn = hash21(floor(FRAGCOORD.xy / 3.0));
-		float wn2 = hash21(floor(FRAGCOORD.xy / 3.0) + vec2(9.2, 1.7));
-		vec2 wob = (vec2(wn, wn2) - 0.5) * texel * (2.0 + drawn_wobble * 3.0) * drawn_strength;
-		vec2 suv = clamp(SCREEN_UV + wob, 0.0, 1.0);
-
-		// Edge detection (Sobel) only when outline is used.
-		float edge_raw = 0.0;
-		if (drawn_outline > 0.001) {
-			float tl = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
-			float  l = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
-			float bl = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
-			float  t = luminance(texture(screen_texture, clamp(suv + texel * vec2( 0.0, -1.0), 0.0, 1.0)).rgb);
-			float  b = luminance(texture(screen_texture, clamp(suv + texel * vec2( 0.0,  1.0), 0.0, 1.0)).rgb);
-			float tr = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0, -1.0), 0.0, 1.0)).rgb);
-			float  r = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0,  0.0), 0.0, 1.0)).rgb);
-			float br = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
-			float gx = -tl - 2.0*l - bl + tr + 2.0*r + br;
-			float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
-			edge_raw = sqrt(gx*gx + gy*gy);
+		if (scanline_strength > 0.0) {
+			float line = mod(floor(FRAGCOORD.y), 2.0);
+			col.rgb *= 1.0 - (line * scanline_strength * 0.25);
 		}
-		float edge = clamp(smoothstep(drawn_edge_threshold, drawn_edge_threshold + 0.25, edge_raw) * drawn_outline * drawn_strength, 0.0, 1.0);
 
-		float lum = luminance(final_rgb);
-		vec2 p = FRAGCOORD.xy / max(drawn_hatch_scale, 1.0);
-		float grain = (hash21(FRAGCOORD.xy) - 0.5);
-		float paper_noise = hash21(floor(FRAGCOORD.xy / 2.0));
-		vec3 paper_col = vec3(0.97, 0.95, 0.91);
+		vec3 final_rgb = col.rgb;
+		vec2 step_uv = px;
+		vec2 center_uv = snapped_uv;
+		vec2 p = FRAGCOORD.xy / res_scale;
 
-		if (drawn_mode == 2) {
-			// Comic (Fortnite-like): bold outlines, saturated cel bands, clean shading.
-			float bands = max(float(drawn_comic_bands), 2.0);
-			vec3 comic = floor(clamp(final_rgb, 0.0, 1.0) * bands + 0.15) / bands;
-			comic = mix(comic, final_rgb, 0.15);
-			float l2 = luminance(comic);
-			comic = mix(vec3(l2), comic, 1.25 + drawn_strength * 0.15);
-			comic = (comic - 0.5) * (1.05 + drawn_contrast * 0.1) + 0.5;
-			// subtle shadow hatch/dots
-			float shadow = smoothstep(0.55, 0.15, lum);
-			float dots = step(0.82, sin((p.x + p.y) * 3.14159) * 0.5 + 0.5);
-			comic *= 1.0 - shadow * dots * 0.08 * drawn_hatch;
-			// bold outline
-			float cedge = smoothstep(0.08, 0.28, edge_raw * drawn_outline * (0.8 + drawn_strength * 0.4));
-			vec3 ink_line = vec3(0.03, 0.03, 0.04);
-			vec3 drawn = mix(comic, ink_line, clamp(cedge, 0.0, 1.0));
-			// slight paper/grain
-			drawn *= 1.0 - (paper_noise - 0.5) * drawn_paper * 0.08;
-			if (drawn_mono) { float dl = luminance(drawn); drawn = vec3(dl); }
-			final_rgb = clamp(mix(final_rgb, drawn, clamp(drawn_strength, 0.0, 1.0)), vec3(0.0), vec3(1.0));
-		} else if (drawn_mode == 1) {
-			// Ink: clear ink lines on paper.
-			vec3 ink_base = mix(final_rgb, vec3(lum), clamp(drawn_ink, 0.0, 1.0));
-			float hatch = 1.0;
-			float a1 = smoothstep(0.75, 0.35, lum);
-			float a2 = smoothstep(0.45, 0.10, lum);
-			float a3 = smoothstep(0.25, 0.02, lum);
-			float l1 = abs(sin((p.x + p.y + grain * drawn_wobble) * 3.14159));
-			float l2 = abs(sin((p.x - p.y - grain * drawn_wobble) * 3.14159));
-			float l3 = abs(sin((p.y + grain * drawn_wobble * 0.5) * 6.28318));
-			hatch -= a1 * step(l1, 0.16) * 0.35 * drawn_hatch;
-			hatch -= a2 * step(l2, 0.14) * 0.35 * drawn_hatch;
-			hatch -= a3 * step(l3, 0.12) * 0.22 * drawn_hatch;
-			hatch = clamp(hatch, 0.1, 1.0);
-			vec3 inked = mix(paper_col, ink_base * hatch, 0.92);
-			float iedge = clamp(smoothstep(0.06, 0.22, edge_raw * drawn_outline * 1.4) * (0.8 + drawn_strength * 0.4), 0.0, 1.0);
-			inked = mix(inked, vec3(0.02), iedge);
-			inked *= 1.0 - (paper_noise - 0.5) * drawn_paper * 0.2;
-			inked = (inked - 0.5) * drawn_contrast + 0.5;
-			if (drawn_mono) { float dl = luminance(inked); inked = vec3(dl); }
-			final_rgb = clamp(mix(final_rgb, inked, clamp(drawn_strength, 0.0, 1.0)), vec3(0.0), vec3(1.0));
-		} else {
-			// Sketch: redraw with visible pencil strokes.
-			float dark = 1.0 - lum;
-			vec2 pp = FRAGCOORD.xy / max(drawn_hatch_scale, 1.0);
-			float j = (paper_noise - 0.5) * drawn_wobble * 0.9;
-			float j2 = (grain) * drawn_wobble * 0.4;
-
-			// Stroke lines (pencil marks). Use repeated diagonal strokes with gaps.
-			float s1 = abs(fract((pp.x + pp.y) * 0.75 + j) - 0.5);
-			float s2 = abs(fract((pp.x * 0.9 - pp.y * 1.15) * 0.85 + j * 0.7) - 0.5);
-			float s3 = abs(fract((pp.y * 1.25 + pp.x * 0.2) * 1.05 + j2) - 0.5);
-			float s4 = abs(fract((pp.x + pp.y * 0.15) * 1.35 - j * 0.4) - 0.5);
-
-			float stroke1 = 1.0 - smoothstep(0.03, 0.16, s1);
-			float stroke2 = 1.0 - smoothstep(0.03, 0.15, s2);
-			float stroke3 = 1.0 - smoothstep(0.02, 0.13, s3);
-			float stroke4 = 1.0 - smoothstep(0.02, 0.11, s4);
-
-			// More strokes in darker areas.
-			float m1 = smoothstep(0.10, 0.45, dark);
-			float m2 = smoothstep(0.30, 0.65, dark);
-			float m3 = smoothstep(0.50, 0.82, dark);
-			float m4 = smoothstep(0.68, 0.95, dark);
-
-			float inkMask = stroke1 * m1 * 0.55 + stroke2 * m2 * 0.55 + stroke3 * m3 * 0.45 + stroke4 * m4 * 0.35;
-			inkMask *= (0.7 + drawn_hatch * 0.8);
-			// break up strokes so it feels hand-drawn, not fabric
-			float gaps = step(0.18, hash21(floor(pp * vec2(1.0, 0.5) + vec2(j * 2.0, 0.0))));
-			inkMask *= mix(0.75, 1.0, gaps);
-			inkMask = clamp(inkMask, 0.0, 1.0);
-
-			// Paper base and pencil color.
-			vec3 paper = vec3(0.985, 0.975, 0.95);
-			paper -= (paper_noise - 0.5) * drawn_paper * 0.12;
-			vec3 pencil = mix(vec3(0.18, 0.17, 0.16), final_rgb * 0.45, clamp(drawn_ink * 0.25, 0.0, 1.0));
-			vec3 sketched = mix(paper, pencil, clamp(inkMask * (0.75 + drawn_strength * 0.35), 0.0, 1.0));
-
-			// Keep a bit of original tone as light wash.
-			vec3 wash = mix(vec3(lum), final_rgb, 0.35);
-			sketched = mix(sketched, sketched * (0.75 + wash * 0.6), 0.35);
-
-			// Rough outlines.
-			float rough = (hash21(floor(FRAGCOORD.xy / 2.0) + vec2(3.1, 7.7)) - 0.5) * 0.12 * drawn_wobble;
-			float sedge = smoothstep(drawn_edge_threshold + rough, drawn_edge_threshold + 0.18 + rough, edge_raw);
-			float sedge2 = smoothstep(drawn_edge_threshold + 0.03, drawn_edge_threshold + 0.24, edge_raw + rough * 0.3);
-			float outlineMask = clamp(max(sedge, sedge2 * 0.7) * drawn_outline * drawn_strength, 0.0, 1.0);
-			sketched = mix(sketched, vec3(0.08, 0.07, 0.07), outlineMask);
-
-			sketched = (sketched - 0.5) * (0.95 + drawn_contrast * 0.25) + 0.5;
-			if (drawn_mono) { float dl = luminance(sketched); sketched = vec3(dl); }
-			final_rgb = clamp(mix(final_rgb, sketched, clamp(drawn_strength, 0.0, 1.0)), vec3(0.0), vec3(1.0));
+		if (drawn_enabled) {
+			float er = ((drawn_mode == 2) ? (0.68 + 0.32 * clamp(drawn_outline, 0.0, 2.0)) : (0.54 + 0.28 * clamp(drawn_outline, 0.0, 2.0))) * res_scale;
+			float wob_amt = (drawn_mode == 2) ? 0.0 : drawn_wobble * 2.0;
+			vec2 wob_uv = FRAGCOORD.xy / (9.0 * res_scale);
+			vec2 wob = vec2(vnoise(wob_uv + vec2(3.1, 7.4)), vnoise(wob_uv + vec2(11.7, 2.3))) - 0.5;
+			vec2 suv = clamp(center_uv + wob * step_uv * wob_amt, vec2(0.001), vec2(0.999));
+			vec2 duv = step_uv * er;
+			vec3 cc = sample_src(suv);
+			vec3 cn = sample_src(suv + vec2(0.0, -duv.y));
+			vec3 cs = sample_src(suv + vec2(0.0, duv.y));
+			vec3 ce = sample_src(suv + vec2(duv.x, 0.0));
+			vec3 cw = sample_src(suv + vec2(-duv.x, 0.0));
+			vec3 ctl = sample_src(suv + vec2(-duv.x, -duv.y));
+			vec3 ctr = sample_src(suv + vec2(duv.x, -duv.y));
+			vec3 cbl = sample_src(suv + vec2(-duv.x, duv.y));
+			vec3 cbr = sample_src(suv + vec2(duv.x, duv.y));
+			float edge_contour = contour_signal(cc, ctl, cn, ctr, cw, ce, cbl, cs, cbr);
+			float strength = clamp(drawn_strength, 0.0, 1.0);
+			float mono = drawn_mono ? 1.0 : 0.0;
+			vec3 result = final_rgb;
+			if (drawn_mode == 2) {
+				float cboost = 1.0 + (drawn_contrast - 1.0) * 1.1 + 0.10 * clamp(drawn_strength, 0.0, 2.0);
+				float sboost = 1.08 + 0.08 * clamp(drawn_strength, 0.0, 2.0);
+				result = gdp_comic(final_rgb, edge_contour, float(drawn_comic_bands), sboost, cboost, drawn_outline, drawn_edge_threshold, drawn_detail, mono);
+			} else if (drawn_mode == 1) {
+				result = gdp_ink(final_rgb, edge_contour, p, drawn_outline, drawn_hatch, drawn_hatch_scale, drawn_edge_threshold, drawn_ink, drawn_paper, drawn_contrast, mono);
+			} else {
+				result = gdp_sketch(final_rgb, edge_contour, p, drawn_outline, drawn_hatch, drawn_hatch_scale, drawn_edge_threshold, drawn_ink, drawn_paper, drawn_contrast, mono);
+			}
+			final_rgb = mix(final_rgb, result, strength);
 		}
-	}
 
-	if (newspaper_enabled) {
-		float lum = luminance(final_rgb);
-		vec2 cell = vec2(newspaper_scale);
-		vec2 uvp = FRAGCOORD.xy / max(cell, vec2(1.0));
-		vec2 grid = fract(uvp) - 0.5;
-		float dist = length(grid);
-		// Darker areas get bigger dots.
-		float radius = (1.0 - lum) * 0.65 * newspaper_contrast;
-		float dot_mask = smoothstep(radius, radius - newspaper_dot_softness, dist);
-		vec3 paper_col = vec3(0.96, 0.95, 0.92);
-		vec3 ink_col = vec3(0.08, 0.08, 0.08);
-		vec3 news = mix(paper_col, ink_col, dot_mask);
-		vec3 mono_base = vec3(lum);
-		vec3 toned = mix(final_rgb, mono_base, clamp(newspaper_mono, 0.0, 1.0));
-		// Blend halftone over toned image.
-		vec3 news_mix = mix(toned, news * (0.7 + toned * 0.6), clamp(0.85 * newspaper_ink_strength, 0.0, 1.5));
-		news_mix = mix(news_mix, paper_col, newspaper_background * 0.25);
-		news_mix = mix(news_mix, paper_col * toned, newspaper_paper * 0.15);
-		final_rgb = mix(final_rgb, clamp(news_mix, vec3(0.0), vec3(1.0)), clamp(newspaper_strength, 0.0, 1.0));
-	}
+		if (newspaper_enabled) {
+			vec3 news = gdp_newspaper(final_rgb, p, newspaper_scale, newspaper_contrast, newspaper_angle, newspaper_mono, newspaper_paper, newspaper_invert ? 1.0 : 0.0, newspaper_dot_softness, newspaper_ink_strength, newspaper_background, newspaper_color ? 1.0 : 0.0);
+			final_rgb = mix(final_rgb, news, clamp(newspaper_strength, 0.0, 1.0));
+		}
 
+		if (watercolor_enabled) {
+			float ws = clamp(watercolor_strength, 0.0, 1.0);
+			if (ws > 0.0) {
+				float r = clamp(2.0 + watercolor_bleed * 1.8, 1.0, 14.0) * res_scale;
+				vec2 ruv = step_uv * r;
+				vec3 c0 = final_rgb;
+				vec3 ctl = apply_color_adjust(sample_src(center_uv + vec2(-ruv.x, -ruv.y)));
+				vec3 ct = apply_color_adjust(sample_src(center_uv + vec2(0.0, -ruv.y)));
+				vec3 ctr = apply_color_adjust(sample_src(center_uv + vec2(ruv.x, -ruv.y)));
+				vec3 cl = apply_color_adjust(sample_src(center_uv + vec2(-ruv.x, 0.0)));
+				vec3 cr = apply_color_adjust(sample_src(center_uv + vec2(ruv.x, 0.0)));
+				vec3 cbl = apply_color_adjust(sample_src(center_uv + vec2(-ruv.x, ruv.y)));
+				vec3 cb = apply_color_adjust(sample_src(center_uv + vec2(0.0, ruv.y)));
+				vec3 cbr = apply_color_adjust(sample_src(center_uv + vec2(ruv.x, ruv.y)));
+				vec3 paint = gdp_paint(c0, ctl, ct, ctr, cl, cr, cbl, cb, cbr, p, watercolor_paper, watercolor_grain, watercolor_edge, watercolor_saturation, watercolor_detail, watercolor_lighten);
+				final_rgb = mix(final_rgb, paint, ws);
+			}
+		}
 
-	if (watercolor_enabled) {
-		vec2 px1 = 1.0 / tex_size;
-		float n = hash21(FRAGCOORD.xy) * 6.28318;
-		vec2 jitter = vec2(cos(n), sin(n)) * px1 * watercolor_bleed;
-		vec3 c0 = texture(screen_texture, clamp(SCREEN_UV + jitter, 0.0, 1.0)).rgb;
-		vec3 c1 = texture(screen_texture, clamp(SCREEN_UV - jitter + vec2(px1.x, -px1.y) * watercolor_bleed * 0.5, 0.0, 1.0)).rgb;
-		vec3 c2 = texture(screen_texture, clamp(SCREEN_UV + vec2(-jitter.y, jitter.x) * 0.7, 0.0, 1.0)).rgb;
-		vec3 bleed = (c0 * 0.5 + c1 * 0.25 + c2 * 0.25);
-		float lumw = luminance(bleed);
-		float l2 = dot(bleed, vec3(0.2126,0.7152,0.0722));
-		bleed = mix(vec3(l2), bleed, watercolor_saturation);
-		float edgew = abs(luminance(c1) - luminance(c2));
-		bleed *= 1.0 - clamp(edgew * watercolor_edge * 2.0, 0.0, 0.3);
-		float paperw = 1.0 - (hash21(FRAGCOORD.xy * 0.7) - 0.5) * watercolor_paper * 0.25;
-		bleed = bleed * paperw + watercolor_lighten;
-		bleed += (hash21(FRAGCOORD.xy + 13.1) - 0.5) * watercolor_grain * 0.12;
-		bleed = mix(bleed, final_rgb, watercolor_detail * 0.3);
-		final_rgb = mix(final_rgb, clamp(bleed, vec3(0.0), vec3(1.0)), clamp(watercolor_strength, 0.0, 1.0));
-	}
-
-	if (crt_enabled) {
-		vec2 px1 = 1.0 / vec2(textureSize(screen_texture, 0));
-		float off = crt_chromatic * crt_strength * px1.x * 20.0;
-		vec3 ca;
-		ca.r = texture(screen_texture, clamp(SCREEN_UV + vec2(off, 0.0), 0.0, 1.0)).r;
-		ca.g = texture(screen_texture, SCREEN_UV).g;
-		ca.b = texture(screen_texture, clamp(SCREEN_UV - vec2(off, 0.0), 0.0, 1.0)).b;
-		final_rgb = mix(final_rgb, ca, 0.35 * clamp(crt_strength,0.0,1.0));
-		vec2 uv2 = SCREEN_UV * 2.0 - 1.0;
-		float vig = 1.0 - dot(uv2, uv2) * 0.25 * crt_vignette * crt_strength;
-		final_rgb *= clamp(vig, 0.0, 1.0);
-		final_rgb += (hash21(FRAGCOORD.xy + TIME * 60.0) - 0.5) * crt_noise * crt_strength;
-		final_rgb = clamp(final_rgb, vec3(0.0), vec3(1.0));
-	}
+		if (crt_enabled) {
+			vec2 cpx = 1.0 / tex_size;
+			float off = crt_chromatic * crt_strength * cpx.x * 20.0;
+			vec3 ca;
+			ca.r = texture(screen_texture, clamp(SCREEN_UV + vec2(off, 0.0), vec2(0.0), vec2(1.0))).r;
+			ca.g = original.g;
+			ca.b = texture(screen_texture, clamp(SCREEN_UV - vec2(off, 0.0), vec2(0.0), vec2(1.0))).b;
+			final_rgb = mix(final_rgb, ca, 0.35 * clamp(crt_strength, 0.0, 1.0));
+			vec2 uv2 = SCREEN_UV * 2.0 - 1.0;
+			float vig = 1.0 - dot(uv2, uv2) * 0.25 * crt_vignette * crt_strength;
+			final_rgb *= clamp(vig, 0.0, 1.0);
+			final_rgb += (hash21(FRAGCOORD.xy + TIME * 60.0) - 0.5) * crt_noise * crt_strength;
+			final_rgb = clamp(final_rgb, vec3(0.0), vec3(1.0));
+		}
 
 		COLOR = mix(original, vec4(final_rgb, original.a), mix_amount);
 	}

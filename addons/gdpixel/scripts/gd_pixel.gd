@@ -155,7 +155,7 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 		drawn_hatch = value
 		_sync_all()
 
-@export_range(1.0, 64.0, 0.5) var drawn_hatch_scale: float = 10.0:
+@export_range(1.0, 64.0, 0.5) var drawn_hatch_scale: float = 16.0:
 	set(value):
 		drawn_hatch_scale = value
 		_sync_all()
@@ -209,12 +209,12 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 		newspaper_strength = value
 		_sync_all()
 
-@export_range(1.0, 32.0, 0.5) var newspaper_scale: float = 6.0:
+@export_range(1.0, 32.0, 0.5) var newspaper_scale: float = 7.5:
 	set(value):
 		newspaper_scale = value
 		_sync_all()
 
-@export_range(0.1, 4.0, 0.01) var newspaper_contrast: float = 1.2:
+@export_range(0.1, 4.0, 0.01) var newspaper_contrast: float = 1.15:
 	set(value):
 		newspaper_contrast = value
 		_sync_all()
@@ -265,11 +265,11 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 	set(value):
 		watercolor_strength = value
 		_sync_all()
-@export_range(0.0, 8.0, 0.1) var watercolor_bleed: float = 2.5:
+@export_range(0.0, 8.0, 0.1) var watercolor_bleed: float = 3.0:
 	set(value):
 		watercolor_bleed = value
 		_sync_all()
-@export_range(0.0, 1.0, 0.01) var watercolor_paper: float = 0.25:
+@export_range(0.0, 1.0, 0.01) var watercolor_paper: float = 0.35:
 	set(value):
 		watercolor_paper = value
 		_sync_all()
@@ -281,15 +281,15 @@ const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdsh
 	set(value):
 		watercolor_edge = value
 		_sync_all()
-@export_range(0.0, 3.0, 0.01) var watercolor_saturation: float = 1.15:
+@export_range(0.0, 3.0, 0.01) var watercolor_saturation: float = 1.22:
 	set(value):
 		watercolor_saturation = value
 		_sync_all()
-@export_range(0.0, 1.0, 0.01) var watercolor_detail: float = 0.35:
+@export_range(0.0, 1.0, 0.01) var watercolor_detail: float = 0.30:
 	set(value):
 		watercolor_detail = value
 		_sync_all()
-@export_range(-0.5, 0.5, 0.01) var watercolor_lighten: float = 0.03:
+@export_range(-0.5, 0.5, 0.01) var watercolor_lighten: float = 0.04:
 	set(value):
 		watercolor_lighten = value
 		_sync_all()

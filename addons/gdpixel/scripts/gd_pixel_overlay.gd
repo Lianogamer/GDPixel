@@ -100,7 +100,7 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 		drawn_hatch = v
 		_sync()
 
-@export_range(1.0, 64.0, 0.5) var drawn_hatch_scale: float = 10.0:
+@export_range(1.0, 64.0, 0.5) var drawn_hatch_scale: float = 16.0:
 	set(v):
 		drawn_hatch_scale = v
 		_sync()
@@ -148,11 +148,11 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 	set(v):
 		newspaper_strength = v
 		_sync()
-@export_range(1.0, 32.0, 0.5) var newspaper_scale: float = 6.0:
+@export_range(1.0, 32.0, 0.5) var newspaper_scale: float = 7.5:
 	set(v):
 		newspaper_scale = v
 		_sync()
-@export_range(0.1, 4.0, 0.01) var newspaper_contrast: float = 1.2:
+@export_range(0.1, 4.0, 0.01) var newspaper_contrast: float = 1.15:
 	set(v):
 		newspaper_contrast = v
 		_sync()
@@ -198,11 +198,11 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 	set(v):
 		watercolor_strength = v
 		_sync()
-@export_range(0.0, 8.0, 0.1) var watercolor_bleed: float = 2.5:
+@export_range(0.0, 8.0, 0.1) var watercolor_bleed: float = 3.0:
 	set(v):
 		watercolor_bleed = v
 		_sync()
-@export_range(0.0, 1.0, 0.01) var watercolor_paper: float = 0.25:
+@export_range(0.0, 1.0, 0.01) var watercolor_paper: float = 0.35:
 	set(v):
 		watercolor_paper = v
 		_sync()
@@ -214,15 +214,15 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 	set(v):
 		watercolor_edge = v
 		_sync()
-@export_range(0.0, 3.0, 0.01) var watercolor_saturation: float = 1.15:
+@export_range(0.0, 3.0, 0.01) var watercolor_saturation: float = 1.22:
 	set(v):
 		watercolor_saturation = v
 		_sync()
-@export_range(0.0, 1.0, 0.01) var watercolor_detail: float = 0.35:
+@export_range(0.0, 1.0, 0.01) var watercolor_detail: float = 0.30:
 	set(v):
 		watercolor_detail = v
 		_sync()
-@export_range(-0.5, 0.5, 0.01) var watercolor_lighten: float = 0.03:
+@export_range(-0.5, 0.5, 0.01) var watercolor_lighten: float = 0.04:
 	set(v):
 		watercolor_lighten = v
 		_sync()

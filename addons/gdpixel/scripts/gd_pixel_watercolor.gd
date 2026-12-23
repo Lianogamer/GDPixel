@@ -9,19 +9,19 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 @export_group("Watercolor")
 @export_range(0.0, 2.0, 0.01) var strength: float = 1.0:
 	set(v): strength = v; _sync()
-@export_range(0.0, 8.0, 0.1) var bleed: float = 2.5:
+@export_range(0.0, 8.0, 0.1) var bleed: float = 3.0:
 	set(v): bleed = v; _sync()
-@export_range(0.0, 1.0, 0.01) var paper: float = 0.25:
+@export_range(0.0, 1.0, 0.01) var paper: float = 0.35:
 	set(v): paper = v; _sync()
 @export_range(0.0, 1.0, 0.01) var grain: float = 0.08:
 	set(v): grain = v; _sync()
 @export_range(0.0, 2.0, 0.01) var edge: float = 0.6:
 	set(v): edge = v; _sync()
-@export_range(0.0, 3.0, 0.01) var paint_saturation: float = 1.15:
+@export_range(0.0, 3.0, 0.01) var paint_saturation: float = 1.22:
 	set(v): paint_saturation = v; _sync()
-@export_range(0.0, 1.0, 0.01) var detail: float = 0.35:
+@export_range(0.0, 1.0, 0.01) var detail: float = 0.30:
 	set(v): detail = v; _sync()
-@export_range(-0.5, 0.5, 0.01) var lighten: float = 0.03:
+@export_range(-0.5, 0.5, 0.01) var lighten: float = 0.04:
 	set(v): lighten = v; _sync()
 
 @export_group("Optional Pixelation")

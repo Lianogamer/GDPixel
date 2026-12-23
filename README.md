@@ -17,10 +17,10 @@ Einfacher Godot-4-Pixelator für **alles**:
 
 ## Einfache Filter-Nodes (drag & drop)
 
-- **`GDPixelDrawn`** ? Drawn/Ink/Comic Look (Screen oder Bereich). `style` = Sketch/Ink/Comic.
-- **`GDPixelNewspaper`** ? Newspaper/Halftone Look.
-- **`GDPixelWatercolor`** ? Watercolor/Paint Look.
-- **`GDPixelCRT`** ? CRT/VFX (Chromatic Aberration, Vignette, Noise, Scanlines).
+- **`GDPixelDrawn`** – Handgezeichneter Look (Screen oder Bereich). `style` = Sketch (Bleistiftzeichnung auf Papier), Ink (Tusche mit Aquarell-Wash), Comic (Cel-Shading, leuchtende Farben, kr?ftige Konturen).
+- **`GDPixelNewspaper`** – Zeitungs-Halftone-Look (Rasterpunkte, Papierstruktur, Druckerschw?rze).
+- **`GDPixelWatercolor`** – Gemälde auf Leinwand (Aquarell-/?l-Look: sichtbare Pinselstriche, Pigmentkanten, Impasto-Relief, Canvas-Gewebe).
+- **`GDPixelCRT`** – CRT/VFX (Chromatic Aberration, Vignette, Noise, Scanlines).
 
 Alle als Overlay-Node: einfach in die Szene ziehen (`full_screen` an/aus f?r Screen oder Bereich).
 
