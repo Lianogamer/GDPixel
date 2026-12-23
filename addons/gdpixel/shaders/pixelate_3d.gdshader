@@ -1,47 +1,47 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
-## Albedo texture (optional). If empty, white is used and albedo_color applies.
+// Albedo texture (optional). If empty, white is used and albedo_color applies.
 uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_enable;
 uniform vec4 albedo_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 
-## Snap UVs to a texel grid. Higher = more detail, lower = chunkier. 0 disables.
+// Snap UVs to a texel grid. Higher = more detail, lower = chunkier. 0 disables.
 uniform float pixel_resolution : hint_range(0.0, 1024.0, 1.0) = 128.0;
 
-## Snap vertices in screen space for chunky PS1/Megabonk silhouette. 0 disables.
+// Snap vertices in screen space for chunky PS1/Megabonk silhouette. 0 disables.
 uniform float vertex_snap : hint_range(0.0, 640.0, 1.0) = 0.0;
 
-## Reduce colors per channel (0 = off).
+// Reduce colors per channel (0 = off).
 uniform int color_steps : hint_range(0, 256) = 0;
 
-## Dithering amount (0 = off). Best with color_steps.
+// Dithering amount (0 = off). Best with color_steps.
 uniform float dither : hint_range(0.0, 1.0) = 0.0;
 
-## Roughness / metallic.
+// Roughness / metallic.
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;
 
-## Emission.
+// Emission.
 uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy : hint_range(0.0, 16.0, 0.01) = 0.0;
 
-## Alpha scissor threshold (0 = disabled).
+// Alpha scissor threshold (0 = disabled).
 uniform float alpha_scissor : hint_range(0.0, 1.0, 0.01) = 0.0;
 
-## Optional affine-like UV distortion strength for retro look (0 = off).
+// Optional affine-like UV distortion strength for retro look (0 = off).
 uniform float affine_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
 
-## Optional palette remap (1D palette texture).
+// Optional palette remap (1D palette texture).
 uniform bool use_palette = false;
 uniform sampler2D palette_texture : source_color, filter_nearest;
 uniform int palette_size : hint_range(2, 256) = 16;
-## 0 = luminance mapping, 1 = nearest RGB (slower but more accurate).
+// 0 = luminance mapping, 1 = nearest RGB (slower but more accurate).
 uniform int palette_mode : hint_range(0, 1) = 0;
 
-## Hand-drawn/sketch filter.
+// Hand-drawn/sketch filter.
 uniform bool drawn_enabled = false;
 uniform float drawn_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
-## 0 = Sketch, 1 = Ink, 2 = Comic.
+// 0 = Sketch, 1 = Ink, 2 = Comic.
 uniform int drawn_mode : hint_range(0, 2) = 0;
 uniform float drawn_hatch : hint_range(0.0, 2.0, 0.01) = 0.8;
 uniform float drawn_hatch_scale : hint_range(1.0, 64.0, 0.5) = 10.0;
@@ -54,7 +54,6 @@ uniform bool drawn_mono = false;
 uniform float drawn_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
 uniform float drawn_contrast : hint_range(0.0, 3.0, 0.01) = 1.0;
 
-@export_group("Newspaper Filter")
 uniform bool newspaper_enabled = false;
 uniform float newspaper_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float newspaper_scale : hint_range(1.0, 32.0, 0.5) = 6.0;
@@ -68,7 +67,6 @@ uniform float newspaper_dot_softness : hint_range(0.01, 0.5, 0.01) = 0.08;
 uniform float newspaper_ink_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float newspaper_background : hint_range(0.0, 1.0, 0.01) = 0.0;
 
-@export_group("Watercolor Filter")
 uniform bool watercolor_enabled = false;
 uniform float watercolor_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float watercolor_bleed : hint_range(0.0, 8.0, 0.1) = 2.5;

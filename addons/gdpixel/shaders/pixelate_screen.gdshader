@@ -2,104 +2,100 @@ shader_type canvas_item;
 
 uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
 
-## Size of one pixel block in screen pixels.
+// Size of one pixel block in screen pixels.
 uniform float pixel_size : hint_range(1.0, 128.0, 1.0) = 4.0;
 
-## Reduces colors per channel when > 0 (0 = disabled).
+// Reduces colors per channel when > 0 (0 = disabled).
 uniform int color_steps : hint_range(0, 256) = 0;
 
-## Optional dithering amount (0 = off).
+// Optional dithering amount (0 = off).
 uniform float dither : hint_range(0.0, 1.0) = 0.0;
 
-## Mix between original and pixelated (1 = fully pixelated).
+// Mix between original and pixelated (1 = fully pixelated).
 uniform float mix_amount : hint_range(0.0, 1.0) = 1.0;
 
-## Contrast adjustment (1 = unchanged).
+// Contrast adjustment (1 = unchanged).
 uniform float contrast : hint_range(0.0, 3.0, 0.01) = 1.0;
 
-## Brightness adjustment (0 = unchanged).
+// Brightness adjustment (0 = unchanged).
 uniform float brightness : hint_range(-1.0, 1.0, 0.01) = 0.0;
 
-## Saturation adjustment (1 = unchanged).
+// Saturation adjustment (1 = unchanged).
 uniform float saturation : hint_range(0.0, 3.0, 0.01) = 1.0;
 
-## Simple scanline darkening (0 = off).
+// Simple scanline darkening (0 = off).
 uniform float scanline_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
 
-## Optional palette remap (1D palette texture).
+// Optional palette remap (1D palette texture).
 uniform bool use_palette = false;
 uniform sampler2D palette_texture : source_color, filter_nearest;
 uniform int palette_size : hint_range(2, 256) = 16;
-## 0 = luminance mapping, 1 = nearest RGB (slower but more accurate).
+// 0 = luminance mapping, 1 = nearest RGB (slower but more accurate).
 uniform int palette_mode : hint_range(0, 1) = 0;
 
-@export_group("Drawn Filter")
-## Enables the hand-drawn/sketch look.
+// Enables the hand-drawn/sketch look.
 uniform bool drawn_enabled = false;
-## Overall drawn effect strength.
+// Overall drawn effect strength.
 uniform float drawn_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
-## 0 = Sketch, 1 = Ink, 2 = Comic.
+// 0 = Sketch, 1 = Ink, 2 = Comic.
 uniform int drawn_mode : hint_range(0, 2) = 0;
-## Dark edge/outline intensity.
+// Dark edge/outline intensity.
 uniform float drawn_outline : hint_range(0.0, 4.0, 0.01) = 1.2;
-## Hatching/shading line intensity.
+// Hatching/shading line intensity.
 uniform float drawn_hatch : hint_range(0.0, 2.0, 0.01) = 0.8;
-## Hatch line density.
+// Hatch line density.
 uniform float drawn_hatch_scale : hint_range(1.0, 64.0, 0.5) = 10.0;
-## Paper/grain amount.
+// Paper/grain amount.
 uniform float drawn_paper : hint_range(0.0, 1.0, 0.01) = 0.15;
-## Ink darkness/color mix (0 = keep color, 1 = inky monochrome).
+// Ink darkness/color mix (0 = keep color, 1 = inky monochrome).
 uniform float drawn_ink : hint_range(0.0, 1.0, 0.01) = 0.35;
-## Edge sensitivity threshold.
+// Edge sensitivity threshold.
 uniform float drawn_edge_threshold : hint_range(0.0, 1.0, 0.01) = 0.15;
-## Line wobble/jitter amount.
+// Line wobble/jitter amount.
 uniform float drawn_wobble : hint_range(0.0, 4.0, 0.05) = 0.6;
-## Comic color band count.
+// Comic color band count.
 uniform int drawn_comic_bands : hint_range(2, 12) = 4;
-## Force monochrome drawn look.
+// Force monochrome drawn look.
 uniform bool drawn_mono = false;
 uniform float drawn_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
 uniform float drawn_contrast : hint_range(0.0, 3.0, 0.01) = 1.0;
 
-@export_group("Newspaper Filter")
-## Enables newspaper/halftone look.
+// Enables newspaper/halftone look.
 uniform bool newspaper_enabled = false;
 uniform float newspaper_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
-## Dot cell size in pixels.
+// Dot cell size in pixels.
 uniform float newspaper_scale : hint_range(1.0, 32.0, 0.5) = 6.0;
-## Dot contrast/sharpness.
+// Dot contrast/sharpness.
 uniform float newspaper_contrast : hint_range(0.1, 4.0, 0.01) = 1.2;
-## Mix between original color and B/W newspaper (1 = full newspaper).
+// Mix between original color and B/W newspaper (1 = full newspaper).
 uniform float newspaper_mono : hint_range(0.0, 1.0, 0.01) = 1.0;
-## Paper tint amount.
+// Paper tint amount.
 uniform float newspaper_paper : hint_range(0.0, 1.0, 0.01) = 0.15;
-## Dot grid rotation in radians.
+// Dot grid rotation in radians.
 uniform float newspaper_angle : hint_range(0.0, 3.14159, 0.01) = 0.52;
-## Keep colored halftone instead of grayscale.
+// Keep colored halftone instead of grayscale.
 uniform bool newspaper_color = false;
-## Invert newspaper tones.
+// Invert newspaper tones.
 uniform bool newspaper_invert = false;
 uniform float newspaper_dot_softness : hint_range(0.01, 0.5, 0.01) = 0.08;
 uniform float newspaper_ink_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float newspaper_background : hint_range(0.0, 1.0, 0.01) = 0.0;
 
-@export_group("Watercolor Filter")
 uniform bool watercolor_enabled = false;
 uniform float watercolor_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
-## Bleed/smudge radius in pixels.
+// Bleed/smudge radius in pixels.
 uniform float watercolor_bleed : hint_range(0.0, 8.0, 0.1) = 2.5;
-## Paper texture strength.
+// Paper texture strength.
 uniform float watercolor_paper : hint_range(0.0, 1.0, 0.01) = 0.25;
-## Color grain/noise.
+// Color grain/noise.
 uniform float watercolor_grain : hint_range(0.0, 1.0, 0.01) = 0.08;
-## Darken edges like pigment pooling.
+// Darken edges like pigment pooling.
 uniform float watercolor_edge : hint_range(0.0, 2.0, 0.01) = 0.6;
-## Color boost.
+// Color boost.
 uniform float watercolor_saturation : hint_range(0.0, 3.0, 0.01) = 1.15;
 uniform float watercolor_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
 uniform float watercolor_lighten : hint_range(-0.5, 0.5, 0.01) = 0.03;
 
-@export_group("CRT / VFX")
 uniform bool crt_enabled = false;
 uniform float crt_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float crt_chromatic : hint_range(0.0, 10.0, 0.1) = 1.5;

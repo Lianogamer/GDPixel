@@ -1,43 +1,43 @@
 shader_type canvas_item;
 
-## Pixelate this object's own texture (not the screen behind it).
-## Apply as a material to any CanvasItem (Sprite2D, TextureRect, AnimatedSprite2D, etc.).
+// Pixelate this object's own texture (not the screen behind it).
+// Apply as a material to any CanvasItem (Sprite2D, TextureRect, AnimatedSprite2D, etc.).
 
-## Size of one pixel block in texture pixels.
+// Size of one pixel block in texture pixels.
 uniform float pixel_size : hint_range(1.0, 128.0, 1.0) = 4.0;
 
-## Reduce colors per channel (0 = off).
+// Reduce colors per channel (0 = off).
 uniform int color_steps : hint_range(0, 256) = 0;
 
-## Dithering amount (0 = off). Only visible when color_steps > 0.
+// Dithering amount (0 = off). Only visible when color_steps > 0.
 uniform float dither : hint_range(0.0, 1.0) = 0.0;
 
-## Mix between original and pixelated (1 = fully pixelated).
+// Mix between original and pixelated (1 = fully pixelated).
 uniform float mix_amount : hint_range(0.0, 1.0) = 1.0;
 
-## Contrast adjustment (1 = unchanged).
+// Contrast adjustment (1 = unchanged).
 uniform float contrast : hint_range(0.0, 3.0, 0.01) = 1.0;
 
-## Brightness adjustment (0 = unchanged).
+// Brightness adjustment (0 = unchanged).
 uniform float brightness : hint_range(-1.0, 1.0, 0.01) = 0.0;
 
-## Saturation adjustment (1 = unchanged).
+// Saturation adjustment (1 = unchanged).
 uniform float saturation : hint_range(0.0, 3.0, 0.01) = 1.0;
 
-## Simple scanline darkening (0 = off).
+// Simple scanline darkening (0 = off).
 uniform float scanline_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
 
-## Optional palette remap (1D palette texture).
+// Optional palette remap (1D palette texture).
 uniform bool use_palette = false;
 uniform sampler2D palette_texture : source_color, filter_nearest;
 uniform int palette_size : hint_range(2, 256) = 16;
-## 0 = luminance mapping, 1 = nearest RGB (slower but more accurate).
+// 0 = luminance mapping, 1 = nearest RGB (slower but more accurate).
 uniform int palette_mode : hint_range(0, 1) = 0;
 
-## Hand-drawn/sketch filter.
+// Hand-drawn/sketch filter.
 uniform bool drawn_enabled = false;
 uniform float drawn_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
-## 0 = Sketch, 1 = Ink, 2 = Comic.
+// 0 = Sketch, 1 = Ink, 2 = Comic.
 uniform int drawn_mode : hint_range(0, 2) = 0;
 uniform float drawn_outline : hint_range(0.0, 4.0, 0.01) = 1.2;
 uniform float drawn_hatch : hint_range(0.0, 2.0, 0.01) = 0.8;
@@ -51,7 +51,6 @@ uniform bool drawn_mono = false;
 uniform float drawn_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
 uniform float drawn_contrast : hint_range(0.0, 3.0, 0.01) = 1.0;
 
-@export_group("Newspaper Filter")
 uniform bool newspaper_enabled = false;
 uniform float newspaper_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float newspaper_scale : hint_range(1.0, 32.0, 0.5) = 6.0;
@@ -65,7 +64,6 @@ uniform float newspaper_dot_softness : hint_range(0.01, 0.5, 0.01) = 0.08;
 uniform float newspaper_ink_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float newspaper_background : hint_range(0.0, 1.0, 0.01) = 0.0;
 
-@export_group("Watercolor Filter")
 uniform bool watercolor_enabled = false;
 uniform float watercolor_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float watercolor_bleed : hint_range(0.0, 8.0, 0.1) = 2.5;
@@ -76,7 +74,6 @@ uniform float watercolor_saturation : hint_range(0.0, 3.0, 0.01) = 1.15;
 uniform float watercolor_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
 uniform float watercolor_lighten : hint_range(-0.5, 0.5, 0.01) = 0.03;
 
-@export_group("CRT / VFX")
 uniform bool crt_enabled = false;
 uniform float crt_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
 uniform float crt_chromatic : hint_range(0.0, 10.0, 0.1) = 1.5;
