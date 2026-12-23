@@ -15,6 +15,15 @@ Einfacher Godot-4-Pixelator für **alles**:
 
 ---
 
+## Einfache Filter-Nodes (drag & drop)
+
+- **`GDPixelDrawn`** ? Drawn/Ink/Comic Look (Screen oder Bereich). `style` = Sketch/Ink/Comic.
+- **`GDPixelNewspaper`** ? Newspaper/Halftone Look.
+- **`GDPixelWatercolor`** ? Watercolor/Paint Look.
+- **`GDPixelCRT`** ? CRT/VFX (Chromatic Aberration, Vignette, Noise, Scanlines).
+
+Alle als Overlay-Node: einfach in die Szene ziehen (`full_screen` an/aus f?r Screen oder Bereich).
+
 ## Schnellstart (einfachste Nutzung)
 **Tipp (am universellsten):** Einen `GDPixel`-Node in die Szene legen und `target_group` (z. B. `pixel`) setzen. Dann bekommen alle Nodes in dieser Gruppe automatisch Pixelation (2D + 3D/GeometryInstance3D).
 
