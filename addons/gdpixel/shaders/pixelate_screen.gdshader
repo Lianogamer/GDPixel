@@ -254,37 +254,54 @@ void fragment() {
 			if (drawn_mono) { float dl = luminance(inked); inked = vec3(dl); }
 			final_rgb = clamp(mix(final_rgb, inked, clamp(drawn_strength, 0.0, 1.0)), vec3(0.0), vec3(1.0));
 		} else {
-			// Sketch: pencil strokes / hand-drawn.
-			vec3 base = mix(final_rgb, vec3(lum) * vec3(0.95, 0.93, 0.90), clamp(drawn_ink * 0.7, 0.0, 1.0));
-			float hatch = 1.0;
-			// Pencil stroke layers at different angles.
-			float s1 = p.x + p.y + (paper_noise - 0.5) * drawn_wobble * 0.8;
-			float s2 = p.x * 0.8 - p.y * 1.1 + (paper_noise - 0.5) * drawn_wobble * 0.6;
-			float s3 = p.y * 1.3 + p.x * 0.15 + grain * drawn_wobble * 0.3;
-			float s4 = p.x * 1.6 - p.y * 0.2;
-			float l1 = abs(fract(s1 * 0.55) - 0.5);
-			float l2 = abs(fract(s2 * 0.65) - 0.5);
-			float l3 = abs(fract(s3 * 0.85) - 0.5);
-			float l4 = abs(fract(s4 * 0.35) - 0.5);
+			// Sketch: redraw with visible pencil strokes.
 			float dark = 1.0 - lum;
-			hatch -= smoothstep(0.28, 0.06, l1) * smoothstep(0.15, 0.55, dark) * 0.35 * drawn_hatch;
-			hatch -= smoothstep(0.24, 0.05, l2) * smoothstep(0.35, 0.75, dark) * 0.32 * drawn_hatch;
-			hatch -= smoothstep(0.20, 0.04, l3) * smoothstep(0.55, 0.90, dark) * 0.28 * drawn_hatch;
-			hatch -= smoothstep(0.30, 0.08, l4) * smoothstep(0.70, 0.98, dark) * 0.20 * drawn_hatch;
-			// Broken pencil grain
-			hatch += (grain * 0.08 * drawn_paper);
-			hatch = clamp(hatch, 0.08, 1.0);
+			vec2 pp = FRAGCOORD.xy / max(drawn_hatch_scale, 1.0);
+			float j = (paper_noise - 0.5) * drawn_wobble * 0.9;
+			float j2 = (grain) * drawn_wobble * 0.4;
 
-			vec3 sketched = mix(paper_col, base * hatch, 0.95);
-			// Sketchy outline (slightly rough).
-			float rough = (hash21(floor(FRAGCOORD.xy / 2.0) + vec2(3.1, 7.7)) - 0.5) * 0.08 * drawn_wobble;
-			float sedge = clamp(smoothstep(drawn_edge_threshold + rough, drawn_edge_threshold + 0.22 + rough, edge_raw) * drawn_outline * drawn_strength, 0.0, 1.0);
-			// double-stroke hint
-			float sedge2 = clamp(smoothstep(drawn_edge_threshold + 0.05, drawn_edge_threshold + 0.30, edge_raw) * drawn_outline * 0.45 * drawn_strength, 0.0, 1.0);
-			sketched = mix(sketched, vec3(0.12, 0.10, 0.10), max(sedge, sedge2 * 0.5));
-			sketched *= 1.0 - (paper_noise - 0.5) * drawn_paper * 0.28;
-			sketched = (sketched - 0.5) * drawn_contrast + 0.5;
-			sketched = mix(sketched, mix(sketched, final_rgb, 0.35), drawn_detail * 0.25);
+			// Stroke lines (pencil marks). Use repeated diagonal strokes with gaps.
+			float s1 = abs(fract((pp.x + pp.y) * 0.75 + j) - 0.5);
+			float s2 = abs(fract((pp.x * 0.9 - pp.y * 1.15) * 0.85 + j * 0.7) - 0.5);
+			float s3 = abs(fract((pp.y * 1.25 + pp.x * 0.2) * 1.05 + j2) - 0.5);
+			float s4 = abs(fract((pp.x + pp.y * 0.15) * 1.35 - j * 0.4) - 0.5);
+
+			float stroke1 = 1.0 - smoothstep(0.03, 0.16, s1);
+			float stroke2 = 1.0 - smoothstep(0.03, 0.15, s2);
+			float stroke3 = 1.0 - smoothstep(0.02, 0.13, s3);
+			float stroke4 = 1.0 - smoothstep(0.02, 0.11, s4);
+
+			// More strokes in darker areas.
+			float m1 = smoothstep(0.10, 0.45, dark);
+			float m2 = smoothstep(0.30, 0.65, dark);
+			float m3 = smoothstep(0.50, 0.82, dark);
+			float m4 = smoothstep(0.68, 0.95, dark);
+
+			float inkMask = stroke1 * m1 * 0.55 + stroke2 * m2 * 0.55 + stroke3 * m3 * 0.45 + stroke4 * m4 * 0.35;
+			inkMask *= (0.7 + drawn_hatch * 0.8);
+			// break up strokes so it feels hand-drawn, not fabric
+			float gaps = step(0.18, hash21(floor(pp * vec2(1.0, 0.5) + vec2(j * 2.0, 0.0))));
+			inkMask *= mix(0.75, 1.0, gaps);
+			inkMask = clamp(inkMask, 0.0, 1.0);
+
+			// Paper base and pencil color.
+			vec3 paper = vec3(0.985, 0.975, 0.95);
+			paper -= (paper_noise - 0.5) * drawn_paper * 0.12;
+			vec3 pencil = mix(vec3(0.18, 0.17, 0.16), final_rgb * 0.45, clamp(drawn_ink * 0.25, 0.0, 1.0));
+			vec3 sketched = mix(paper, pencil, clamp(inkMask * (0.75 + drawn_strength * 0.35), 0.0, 1.0));
+
+			// Keep a bit of original tone as light wash.
+			vec3 wash = mix(vec3(lum), final_rgb, 0.35);
+			sketched = mix(sketched, sketched * (0.75 + wash * 0.6), 0.35);
+
+			// Rough outlines.
+			float rough = (hash21(floor(FRAGCOORD.xy / 2.0) + vec2(3.1, 7.7)) - 0.5) * 0.12 * drawn_wobble;
+			float sedge = smoothstep(drawn_edge_threshold + rough, drawn_edge_threshold + 0.18 + rough, edge_raw);
+			float sedge2 = smoothstep(drawn_edge_threshold + 0.03, drawn_edge_threshold + 0.24, edge_raw + rough * 0.3);
+			float outlineMask = clamp(max(sedge, sedge2 * 0.7) * drawn_outline * drawn_strength, 0.0, 1.0);
+			sketched = mix(sketched, vec3(0.08, 0.07, 0.07), outlineMask);
+
+			sketched = (sketched - 0.5) * (0.95 + drawn_contrast * 0.25) + 0.5;
 			if (drawn_mono) { float dl = luminance(sketched); sketched = vec3(dl); }
 			final_rgb = clamp(mix(final_rgb, sketched, clamp(drawn_strength, 0.0, 1.0)), vec3(0.0), vec3(1.0));
 		}
