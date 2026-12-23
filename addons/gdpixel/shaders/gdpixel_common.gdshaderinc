@@ -1630,11 +1630,10 @@ vec3 gdp_cardboard(vec3 base, float edge, vec2 p, float outline, float edge_thre
 	// Paper fibers.
 	col *= 0.93 + 0.14 * vnoise(vec2(q.x * 0.55, q.y * 0.08) + seed);
 	col *= 0.96 + 0.08 * vnoise(q * 0.35);
-	// Creases / bent cardboard.
-	float crease_n = fbm2(q * 0.008 + seed * 2.0);
-	float crease = smoothstep(0.020, 0.0, abs(crease_n - 0.5));
-	col = mix(col, col * 1.20 + 0.04, crease * 0.7);
-	col *= 1.0 - smoothstep(0.030, 0.0, abs(crease_n - 0.53)) * 0.18;
+	// Creases / bent cardboard: thin fold lines, no bulky highlights.
+	float crease_n = fbm2(q * 0.004 + seed * 2.0);
+	col *= 1.0 - smoothstep(0.010, 0.0, abs(crease_n - 0.5)) * 0.10;
+	col += vec3(0.030, 0.025, 0.015) * smoothstep(0.004, 0.0, abs(crease_n - 0.508)) * 0.6;
 	// Yellowed, glossy packing tape.
 	float ta = hash21(vec2(seed, 6.3)) * 3.14159;
 	vec2 tr = vec2(q.x * cos(ta) + q.y * sin(ta), -q.x * sin(ta) + q.y * cos(ta));
@@ -1646,10 +1645,9 @@ vec3 gdp_cardboard(vec3 base, float edge, vec2 p, float outline, float edge_thre
 	// Scuffs and dirt.
 	float dirt = smoothstep(0.55, 0.85, fbm2(q * 0.02 + 9.0)) * 0.20;
 	col = mix(col, vec3(0.30, 0.20, 0.12), dirt);
-	// Crushed dents in the cardboard.
-	float dent_n = fbm2(q * 0.015 + 4.0);
-	col *= 1.0 - smoothstep(0.030, 0.0, abs(dent_n - 0.55)) * 0.15;
-	col += vec3(0.05, 0.04, 0.02) * smoothstep(0.020, 0.0, abs(dent_n - 0.52)) * 0.5;
+	// Small crushed dents.
+	float dent_n = fbm2(q * 0.012 + 4.0);
+	col *= 1.0 - smoothstep(0.012, 0.0, abs(dent_n - 0.55)) * 0.08;
 	// Frayed / torn edges: the top layer is ripped away and exposes the
 	// corrugated inner layer, with a ragged rim and a soft shadow.
 	float rag = (vnoise(q * 0.45) - 0.5) * 0.10 + (vnoise(q * 0.12 + 3.0) - 0.5) * 0.16;
