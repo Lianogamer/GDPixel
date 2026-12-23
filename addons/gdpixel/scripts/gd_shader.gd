@@ -2,21 +2,33 @@
 class_name GDShader
 extends ColorRect
 
-## Unified GDPixel filter overlay (screen or area).
+## Unified GDPixel filter overlay / object shader.
 ##
-## One ColorRect for every GDPixel screen filter:
+## One node for every GDPixel filter:
 ##   - Pick a preset in `filter` (Pixelation, Sketch, Ink, Comic, Woodcut, ...,
 ##     Watercolor, Newspaper, CRT).
 ##   - Pick `Custom (Layers)` to switch layers on/off and combine them freely.
 ##
-## - full_screen = true: filters the whole screen behind this rect.
-## - full_screen = false: filters only this rect's area.
+## Modes:
+##   - SCREEN: full-screen/area post-process overlay (reads the screen behind).
+##   - OBJECT: applies the filter to a 2D CanvasItem or 3D object (fills its shape).
+##   - TARGET: applies the filter to `target`.
+##   - AUTO: picks OBJECT when the parent is a visual object, else SCREEN.
 ##
-## Tip: place under a CanvasLayer for reliable full-screen coverage.
-## Use `next_filter()` / `previous_filter()` / `toggle_enabled()` from code
-## (or bind them to input actions) to cycle through all filters at runtime.
+## For custom 2D shapes (TextureRect, Sprite2D, Polygon2D, etc.) use OBJECT/AUTO
+## so the filter is applied to the item's own material and respects its shape.
+## For 3D, place as child of a GeometryInstance3D or set `target`.
 
 const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_screen.gdshader")
+const SHADER_CANVAS: Shader = preload("res://addons/gdpixel/shaders/pixelate_canvas_item.gdshader")
+const SHADER_3D: Shader = preload("res://addons/gdpixel/shaders/pixelate_3d.gdshader")
+
+enum ApplyMode {
+	AUTO,    ## Screen overlay by default; object when parent/target is a visual object.
+	SCREEN,  ## Full-screen or area post-process overlay.
+	OBJECT,  ## Apply to the parent object (2D canvas shape or 3D mesh).
+	TARGET,  ## Apply to `target` (and optionally children).
+}
 
 enum Filter {
 	OFF,         ## No filter, original image.
@@ -129,13 +141,16 @@ const FILTER_NAMES: PackedStringArray = [
 ]
 
 var _preset_lock: bool = false
+var _applied_canvas_items: Array[Dictionary] = []
+var _applied_meshes: Array[Dictionary] = []
+var _screen_active: bool = true
 
 @export_group("GDShader")
 ## Master on/off switch.
 @export var enabled: bool = true:
 	set(v):
 		enabled = v
-		visible = enabled
+		_apply_enabled_state()
 
 ## Active filter preset. `Custom (Layers)` enables the layer toggles below.
 @export_enum(
@@ -201,11 +216,44 @@ var _preset_lock: bool = false
 		notify_property_list_changed()
 		_sync()
 
-## Fill the full viewport automatically.
+## How this node is applied.
+## AUTO: screen overlay by default, or applies to the parent/target when that is a visual object.
+## OBJECT: apply to the parent object (CanvasItem custom shape / 3D mesh).
+## TARGET: apply to `target`.
+@export var mode: ApplyMode = ApplyMode.AUTO:
+	set(v):
+		mode = v
+		if is_inside_tree():
+			_rebuild()
+
+## Node to style when mode is TARGET (or AUTO with a target). Leave empty to use the parent.
+@export var target: NodePath = NodePath(""):
+	set(v):
+		target = v
+		if is_inside_tree():
+			_rebuild()
+
+## Also apply to matching children (OBJECT/TARGET modes).
+@export var apply_to_children: bool = true:
+	set(v):
+		apply_to_children = v
+		if is_inside_tree():
+			_rebuild()
+
+## Include the target node itself when it matches (OBJECT/TARGET modes).
+@export var include_self: bool = true:
+	set(v):
+		include_self = v
+		if is_inside_tree():
+			_rebuild()
+
+## Fill the full viewport automatically (SCREEN mode).
 @export var full_screen: bool = true:
 	set(v):
 		full_screen = v
 		_apply_layout()
+		if is_inside_tree() and mode == ApplyMode.AUTO:
+			_rebuild()
 
 ## Ignore mouse input (recommended for overlays).
 @export var ignore_mouse: bool = true:
@@ -228,11 +276,11 @@ var _preset_lock: bool = false
 
 @export_group("Quick Actions")
 ## Switch to the next filter without touching the inspector dropdown.
-@export_tool_button("Nächster Filter", "ArrowRight") var _next_filter_action: Callable = next_filter
+@export_tool_button("N?chster Filter", "ArrowRight") var _next_filter_action: Callable = next_filter
 ## Switch to the previous filter.
 @export_tool_button("Vorheriger Filter", "ArrowLeft") var _prev_filter_action: Callable = previous_filter
 ## Re-roll the random pattern (new seed) for the procedural styles.
-@export_tool_button("Muster neu würfeln", "Reload") var _randomize_action: Callable = randomize_seed
+@export_tool_button("Muster neu w?rfeln", "Reload") var _randomize_action: Callable = randomize_seed
 
 @export_group("Pixelation")
 ## Pixel block size in screen pixels (Pixelation preset and Custom mode).
@@ -439,6 +487,7 @@ var _preset_lock: bool = false
 	set(v):
 		newspaper_background = v
 		_sync()
+
 @export_range(0.0, 1.0, 0.01) var newspaper_detail: float = 0.0:
 	set(v):
 		newspaper_detail = v
@@ -505,6 +554,45 @@ var _preset_lock: bool = false
 	set(v):
 		crt_noise = v
 		_sync()
+
+@export_group("3D Object")
+## Texture snap resolution for 3D objects. Lower = chunkier. 0 disables UV snapping.
+@export_range(0.0, 1024.0, 1.0) var pixel_resolution_3d: float = 128.0:
+	set(v):
+		pixel_resolution_3d = v
+		_sync()
+
+## Vertex snap in screen space for chunky PS1/Megabonk silhouette. 0 disables.
+@export_range(0.0, 640.0, 1.0) var vertex_snap: float = 0.0:
+	set(v):
+		vertex_snap = v
+		_sync()
+
+## Affine texture warp strength for retro PS1 feel (0 = off).
+@export_range(0.0, 1.0, 0.01) var affine_strength: float = 0.0:
+	set(v):
+		affine_strength = v
+		_sync()
+
+## Alpha scissor threshold for cutout materials (0 = disabled).
+@export_range(0.0, 1.0, 0.01) var alpha_scissor: float = 0.0:
+	set(v):
+		alpha_scissor = v
+		_sync()
+
+## Preserve original material properties when auto-applying to 3D meshes.
+@export var preserve_material: bool = true:
+	set(v):
+		preserve_material = v
+		if is_inside_tree():
+			_rebuild()
+
+## Use material_override (true) or surface override slot 0 (false) for 3D meshes.
+@export var override_all_surfaces: bool = true:
+	set(v):
+		override_all_surfaces = v
+		if is_inside_tree():
+			_rebuild()
 
 @export_group("Custom / Layers")
 ## Only used when `filter` is `Custom (Layers)`.
@@ -586,9 +674,21 @@ func _init() -> void:
 func _ready() -> void:
 	_ensure_material()
 	_apply_filter_preset()
-	_apply_layout()
-	_sync()
+	_rebuild()
 	visible = enabled
+
+
+func _exit_tree() -> void:
+	_clear_applied_materials()
+	_screen_active = true
+	_ensure_material()
+
+
+func _apply_enabled_state() -> void:
+	if not is_inside_tree():
+		return
+	# Rebuild to apply/remove object materials cleanly.
+	_rebuild()
 
 
 func _validate_property(property: Dictionary) -> void:
@@ -597,6 +697,7 @@ func _validate_property(property: Dictionary) -> void:
 	var newspaper_active := _is_newspaper_layer_active()
 	var watercolor_active := _is_watercolor_layer_active()
 	var crt_active := _is_crt_layer_active()
+	var obj_mode := _resolved_mode_name() != "screen"
 
 	# Layer toggles are only editable in Custom mode.
 	if prop_name in ["pixelate_enabled", "drawn_enabled", "newspaper_enabled", "watercolor_enabled", "crt_enabled"]:
@@ -613,6 +714,26 @@ func _validate_property(property: Dictionary) -> void:
 	# Drawn style is chosen with `filter` in presets; available directly in Custom mode.
 	if prop_name == "drawn_mode":
 		if not (filter == Filter.CUSTOM and drawn_enabled):
+			property.usage &= ~PROPERTY_USAGE_EDITOR
+		return
+
+	# Screen-only layout options.
+	if prop_name in ["full_screen", "ignore_mouse"]:
+		if obj_mode and mode != ApplyMode.AUTO:
+			property.usage &= ~PROPERTY_USAGE_EDITOR
+		return
+
+	# 3D-only options.
+	if prop_name in ["pixel_resolution_3d", "vertex_snap", "affine_strength", "alpha_scissor", "preserve_material", "override_all_surfaces"]:
+		if _resolved_mode_name() != "3d":
+			# Keep visible in AUTO when not resolved yet? hide to reduce noise.
+			if mode != ApplyMode.AUTO:
+				property.usage &= ~PROPERTY_USAGE_EDITOR
+		return
+
+	# Target/object options only relevant outside pure screen.
+	if prop_name in ["target", "apply_to_children", "include_self"]:
+		if mode == ApplyMode.SCREEN:
 			property.usage &= ~PROPERTY_USAGE_EDITOR
 		return
 
@@ -680,6 +801,115 @@ func _apply_filter_preset() -> void:
 	_preset_lock = false
 
 
+func _resolve_target() -> Node:
+	if not target.is_empty():
+		return get_node_or_null(target)
+	return get_parent()
+
+
+func _is_visual_canvas_target(n: Node) -> bool:
+	# Canvas items that have an actual visual shape/texture to style.
+	if n is Sprite2D or n is AnimatedSprite2D or n is TextureRect or n is NinePatchRect:
+		return true
+	if n is TextureButton or n is VideoStreamPlayer:
+		return true
+	if n is Polygon2D or n is Line2D or n is MeshInstance2D or n is MultiMeshInstance2D:
+		return true
+	# A generic CanvasItem (e.g. custom draw) is also a valid object target.
+	# But plain layout Controls/containers should default to screen overlay.
+	if n is Control:
+		return false
+	return n is CanvasItem
+
+
+func _resolved_mode_name() -> String:
+	if mode == ApplyMode.SCREEN:
+		return "screen"
+	var t := _resolve_target()
+	if mode == ApplyMode.TARGET:
+		if t is GeometryInstance3D or t is Node3D:
+			# If it is a Node3D but not a geometry, we may still want to scan children.
+			if t is GeometryInstance3D:
+				return "3d"
+			# Node3D target: treat as 3D container.
+			if t is Node3D:
+				return "3d"
+		if t is CanvasItem:
+			return "canvas"
+		return "screen"
+	if mode == ApplyMode.OBJECT:
+		if t is GeometryInstance3D or t is Node3D:
+			return "3d"
+		if t is CanvasItem:
+			return "canvas"
+		return "screen"
+	# AUTO
+	if not target.is_empty():
+		if t is GeometryInstance3D or t is Node3D:
+			return "3d"
+		if t is CanvasItem:
+			return "canvas" if _is_visual_canvas_target(t) else "screen"
+	# No explicit target: decide from parent.
+	var p := get_parent()
+	if p == null:
+		return "screen"
+	if p is GeometryInstance3D or p is Node3D:
+		# A 3D parent means "style this 3D object" (Control-as-child is allowed as a node).
+		return "3d"
+	if _is_visual_canvas_target(p):
+		# Visual 2D object (TextureRect/Sprite2D/Polygon2D/...): style the object itself.
+		return "canvas"
+	# full_screen=true is the strong legacy signal for screen overlay.
+	if full_screen:
+		return "screen"
+	if p is CanvasLayer or p is SubViewport or p is Window:
+		return "screen"
+	# Plain Control parent with full_screen=false: for a generic rectangular control keep
+	# the screen-area overlay (filters content behind the rect). Use mode=OBJECT to force
+	# applying the canvas shader to the control itself.
+	return "screen"
+
+
+func _rebuild() -> void:
+	if not is_inside_tree() and not Engine.is_editor_hint():
+		return
+	_clear_applied_materials()
+	_ensure_material()
+
+	if not enabled:
+		_screen_active = (_resolved_mode_name() == "screen")
+		if _screen_active:
+			_ensure_material()
+			visible = false
+		else:
+			material = null
+			visible = false
+		return
+
+	var m := _resolved_mode_name()
+	if m == "canvas":
+		_screen_active = false
+		material = null
+		color = Color(1, 1, 1, 0)
+		# The filter is applied to the parent/target object material, not to this rect.
+		visible = false
+		_apply_to_canvas_target()
+	elif m == "3d":
+		_screen_active = false
+		material = null
+		color = Color(1, 1, 1, 0)
+		visible = false
+		_apply_to_3d_target()
+	else:
+		_screen_active = true
+		color = Color.WHITE
+		_ensure_material()
+		_apply_layout()
+		_sync_screen_material()
+		visible = enabled
+	notify_property_list_changed()
+
+
 func _ensure_material() -> void:
 	var sm := material as ShaderMaterial
 	if sm == null or sm.shader != SHADER_SCREEN:
@@ -691,6 +921,8 @@ func _ensure_material() -> void:
 func _apply_layout() -> void:
 	if not is_inside_tree():
 		return
+	if not _screen_active:
+		return
 	if full_screen:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 		set_offsets_preset(Control.PRESET_FULL_RECT)
@@ -699,9 +931,13 @@ func _apply_layout() -> void:
 
 
 func _sync() -> void:
-	var sm := material as ShaderMaterial
-	if sm == null:
-		return
+	if _screen_active:
+		_sync_screen_material()
+	_sync_canvas_materials()
+	_sync_3d_materials()
+
+
+func _common_params() -> Dictionary:
 	var use_drawn := _is_drawn_layer_active()
 	var use_newspaper := _is_newspaper_layer_active()
 	var use_watercolor := _is_watercolor_layer_active()
@@ -709,65 +945,316 @@ func _sync() -> void:
 	var eff_pixel := 1.0
 	if _is_pixelate_layer_active():
 		eff_pixel = pixel_size
+	return {
+		"pixel_size": eff_pixel,
+		"color_steps": color_steps,
+		"dither": dither,
+		"mix_amount": mix_amount * clamp(filter_strength, 0.0, 2.0),
+		"contrast": contrast,
+		"brightness": brightness,
+		"saturation": saturation,
+		"scanline_strength": scanline_strength,
+		"use_palette": palette_texture != null,
+		"palette_texture": palette_texture,
+		"palette_size": palette_size,
+		"palette_mode": palette_mode,
+		"drawn_enabled": use_drawn,
+		"drawn_mode": drawn_mode,
+		"drawn_strength": drawn_strength,
+		"drawn_outline": drawn_outline,
+		"drawn_hatch": drawn_hatch,
+		"drawn_hatch_scale": drawn_hatch_scale * pattern_scale,
+		"drawn_paper": drawn_paper,
+		"drawn_ink": drawn_ink,
+		"drawn_edge_threshold": drawn_edge_threshold,
+		"drawn_wobble": drawn_wobble,
+		"drawn_comic_bands": drawn_comic_bands,
+		"drawn_mono": drawn_mono,
+		"drawn_detail": drawn_detail,
+		"drawn_contrast": drawn_contrast,
+		"drawn_random": drawn_random,
+		"drawn_seed": drawn_seed,
+		"newspaper_enabled": use_newspaper,
+		"newspaper_strength": newspaper_strength,
+		"newspaper_scale": newspaper_scale,
+		"newspaper_contrast": newspaper_contrast,
+		"newspaper_mono": newspaper_mono,
+		"newspaper_paper": newspaper_paper,
+		"newspaper_angle": newspaper_angle,
+		"newspaper_color": newspaper_color,
+		"newspaper_invert": newspaper_invert,
+		"newspaper_dot_softness": newspaper_dot_softness,
+		"newspaper_ink_strength": newspaper_ink_strength,
+		"newspaper_background": newspaper_background,
+		"newspaper_detail": newspaper_detail,
+		"watercolor_enabled": use_watercolor,
+		"watercolor_strength": watercolor_strength,
+		"watercolor_bleed": watercolor_bleed,
+		"watercolor_paper": watercolor_paper,
+		"watercolor_grain": watercolor_grain,
+		"watercolor_edge": watercolor_edge,
+		"watercolor_saturation": watercolor_saturation,
+		"watercolor_detail": watercolor_detail,
+		"watercolor_lighten": watercolor_lighten,
+		"crt_enabled": use_crt,
+		"crt_strength": crt_strength,
+		"crt_chromatic": crt_chromatic,
+		"crt_vignette": crt_vignette,
+		"crt_noise": crt_noise,
+	}
 
-	sm.set_shader_parameter("pixel_size", eff_pixel)
-	sm.set_shader_parameter("color_steps", color_steps)
-	sm.set_shader_parameter("dither", dither)
-	sm.set_shader_parameter("mix_amount", mix_amount * clamp(filter_strength, 0.0, 2.0))
-	sm.set_shader_parameter("contrast", contrast)
-	sm.set_shader_parameter("brightness", brightness)
-	sm.set_shader_parameter("saturation", saturation)
-	sm.set_shader_parameter("scanline_strength", scanline_strength)
-	sm.set_shader_parameter("use_palette", palette_texture != null)
-	sm.set_shader_parameter("palette_texture", palette_texture)
-	sm.set_shader_parameter("palette_size", palette_size)
-	sm.set_shader_parameter("palette_mode", palette_mode)
-	sm.set_shader_parameter("drawn_enabled", use_drawn)
-	sm.set_shader_parameter("drawn_mode", drawn_mode)
-	sm.set_shader_parameter("drawn_strength", drawn_strength)
-	sm.set_shader_parameter("drawn_outline", drawn_outline)
-	sm.set_shader_parameter("drawn_hatch", drawn_hatch)
-	sm.set_shader_parameter("drawn_hatch_scale", drawn_hatch_scale * pattern_scale)
-	sm.set_shader_parameter("drawn_paper", drawn_paper)
-	sm.set_shader_parameter("drawn_ink", drawn_ink)
-	sm.set_shader_parameter("drawn_edge_threshold", drawn_edge_threshold)
-	sm.set_shader_parameter("drawn_wobble", drawn_wobble)
-	sm.set_shader_parameter("drawn_comic_bands", drawn_comic_bands)
-	sm.set_shader_parameter("drawn_mono", drawn_mono)
-	sm.set_shader_parameter("drawn_detail", drawn_detail)
-	sm.set_shader_parameter("drawn_contrast", drawn_contrast)
-	sm.set_shader_parameter("drawn_random", drawn_random)
-	sm.set_shader_parameter("drawn_seed", drawn_seed)
-	sm.set_shader_parameter("newspaper_enabled", use_newspaper)
-	sm.set_shader_parameter("newspaper_strength", newspaper_strength)
-	sm.set_shader_parameter("newspaper_scale", newspaper_scale)
-	sm.set_shader_parameter("newspaper_contrast", newspaper_contrast)
-	sm.set_shader_parameter("newspaper_mono", newspaper_mono)
-	sm.set_shader_parameter("newspaper_paper", newspaper_paper)
-	sm.set_shader_parameter("newspaper_angle", newspaper_angle)
-	sm.set_shader_parameter("newspaper_color", newspaper_color)
-	sm.set_shader_parameter("newspaper_invert", newspaper_invert)
-	sm.set_shader_parameter("newspaper_dot_softness", newspaper_dot_softness)
-	sm.set_shader_parameter("newspaper_ink_strength", newspaper_ink_strength)
-	sm.set_shader_parameter("newspaper_background", newspaper_background)
-	sm.set_shader_parameter("newspaper_detail", newspaper_detail)
-	sm.set_shader_parameter("watercolor_enabled", use_watercolor)
-	sm.set_shader_parameter("watercolor_strength", watercolor_strength)
-	sm.set_shader_parameter("watercolor_bleed", watercolor_bleed)
-	sm.set_shader_parameter("watercolor_paper", watercolor_paper)
-	sm.set_shader_parameter("watercolor_grain", watercolor_grain)
-	sm.set_shader_parameter("watercolor_edge", watercolor_edge)
-	sm.set_shader_parameter("watercolor_saturation", watercolor_saturation)
-	sm.set_shader_parameter("watercolor_detail", watercolor_detail)
-	sm.set_shader_parameter("watercolor_lighten", watercolor_lighten)
-	sm.set_shader_parameter("crt_enabled", use_crt)
-	sm.set_shader_parameter("crt_strength", crt_strength)
-	sm.set_shader_parameter("crt_chromatic", crt_chromatic)
-	sm.set_shader_parameter("crt_vignette", crt_vignette)
-	sm.set_shader_parameter("crt_noise", crt_noise)
+
+func _sync_shader_material(sm: ShaderMaterial) -> void:
+	var p := _common_params()
+	for k in p.keys():
+		sm.set_shader_parameter(k, p[k])
+
+
+func _sync_screen_material() -> void:
+	var sm := material as ShaderMaterial
+	if sm == null:
+		return
+	_sync_shader_material(sm)
+
+
+# -------------------------
+# 2D canvas item pixelation (object/custom-shape mode)
+# -------------------------
+
+func _apply_to_canvas_target() -> void:
+	var t := _resolve_target()
+	if t == null:
+		return
+	var nodes: Array[CanvasItem] = []
+	if include_self and t is CanvasItem:
+		nodes.append(t as CanvasItem)
+	if apply_to_children:
+		for child in _collect_children_recursive(t):
+			if child is CanvasItem and not nodes.has(child):
+				# Don't style ourself.
+				if child == self:
+					continue
+				nodes.append(child as CanvasItem)
+	# Also include the node itself when mode is OBJECT and it's the parent canvas item.
+	if not include_self and t is CanvasItem and mode == ApplyMode.OBJECT:
+		# In OBJECT mode with no explicit include_self=false intention? include_self defaults true.
+		pass
+	for item in nodes:
+		_apply_canvas_material(item)
+	_sync_canvas_materials()
+
+
+func _apply_canvas_material(item: CanvasItem) -> void:
+	if item == null or item == self:
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER_CANVAS
+	var prev := item.material
+	item.material = mat
+	_applied_canvas_items.append({
+		"node": item,
+		"material": mat,
+		"previous": prev,
+	})
+
+
+func _sync_canvas_materials() -> void:
+	if _applied_canvas_items.is_empty():
+		return
+	var p := _common_params()
+	for entry in _applied_canvas_items:
+		var mat: Variant = entry.get("material")
+		if mat is ShaderMaterial:
+			var sm := mat as ShaderMaterial
+			for k in p.keys():
+				sm.set_shader_parameter(k, p[k])
+
+
+# -------------------------
+# 3D object pixelation
+# -------------------------
+
+func _apply_to_3d_target() -> void:
+	var t := _resolve_target()
+	if t == null:
+		return
+	var nodes: Array[GeometryInstance3D] = []
+	if include_self and t is GeometryInstance3D:
+		nodes.append(t as GeometryInstance3D)
+	if apply_to_children:
+		for child in _collect_children_recursive(t):
+			if child is GeometryInstance3D:
+				var g := child as GeometryInstance3D
+				if not nodes.has(g):
+					nodes.append(g)
+	# If target itself is a Node3D container (not GeometryInstance3D), scan its children.
+	if nodes.is_empty() and t is Node3D:
+		for child in _collect_children_recursive(t):
+			if child is GeometryInstance3D:
+				var g2 := child as GeometryInstance3D
+				if not nodes.has(g2):
+					nodes.append(g2)
+	for g in nodes:
+		_apply_3d_material(g)
+	_sync_3d_materials()
+
+
+func _apply_3d_material(node: GeometryInstance3D) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER_3D
+	var prev_override: Material = node.material_override
+	var prev_surface0: Material = null
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			prev_surface0 = mi.get_surface_override_material(0)
+	if preserve_material:
+		_copy_3d_source_properties(node, mat, prev_surface0)
+	if override_all_surfaces:
+		node.material_override = mat
+	else:
+		if node is MeshInstance3D:
+			(node as MeshInstance3D).set_surface_override_material(0, mat)
+		else:
+			node.material_override = mat
+	_applied_meshes.append({
+		"node": node,
+		"material": mat,
+		"previous_override": prev_override,
+		"previous_surface0": prev_surface0,
+		"override_all": override_all_surfaces,
+	})
+
+
+func _copy_3d_source_properties(node: GeometryInstance3D, dst: ShaderMaterial, prev_surface0: Material) -> void:
+	var src: Material = prev_surface0
+	if src == null and node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			src = mi.mesh.surface_get_material(0)
+	if src == null:
+		src = node.material_override
+	if src is StandardMaterial3D:
+		var sm := src as StandardMaterial3D
+		if sm.albedo_texture != null:
+			dst.set_shader_parameter("albedo_texture", sm.albedo_texture)
+		dst.set_shader_parameter("albedo_color", sm.albedo_color)
+		dst.set_shader_parameter("roughness", sm.roughness)
+		dst.set_shader_parameter("metallic", sm.metallic)
+		if sm.emission_enabled:
+			dst.set_shader_parameter("emission_color", sm.emission)
+			dst.set_shader_parameter("emission_energy", sm.emission_energy_multiplier)
+	elif src is ShaderMaterial:
+		var s := src as ShaderMaterial
+		for prop in ["albedo_texture", "albedo_color", "roughness", "metallic", "emission_color", "emission_energy"]:
+			var v = s.get_shader_parameter(prop)
+			if v != null:
+				dst.set_shader_parameter(prop, v)
+
+
+func _sync_3d_materials() -> void:
+	if _applied_meshes.is_empty():
+		return
+	var p := _common_params()
+	for entry in _applied_meshes:
+		var mat: Variant = entry.get("material")
+		if not (mat is ShaderMaterial):
+			continue
+		var sm := mat as ShaderMaterial
+		sm.set_shader_parameter("pixel_resolution", pixel_resolution_3d)
+		sm.set_shader_parameter("vertex_snap", vertex_snap)
+		sm.set_shader_parameter("color_steps", int(p["color_steps"]))
+		sm.set_shader_parameter("dither", p["dither"])
+		sm.set_shader_parameter("affine_strength", affine_strength)
+		sm.set_shader_parameter("alpha_scissor", alpha_scissor)
+		sm.set_shader_parameter("use_palette", p["use_palette"])
+		sm.set_shader_parameter("palette_texture", p["palette_texture"])
+		sm.set_shader_parameter("palette_size", p["palette_size"])
+		sm.set_shader_parameter("palette_mode", p["palette_mode"])
+		sm.set_shader_parameter("drawn_enabled", p["drawn_enabled"])
+		sm.set_shader_parameter("drawn_mode", p["drawn_mode"])
+		sm.set_shader_parameter("drawn_strength", p["drawn_strength"])
+		sm.set_shader_parameter("drawn_outline", p["drawn_outline"])
+		sm.set_shader_parameter("drawn_hatch", p["drawn_hatch"])
+		sm.set_shader_parameter("drawn_hatch_scale", p["drawn_hatch_scale"])
+		sm.set_shader_parameter("drawn_paper", p["drawn_paper"])
+		sm.set_shader_parameter("drawn_ink", p["drawn_ink"])
+		sm.set_shader_parameter("drawn_edge_threshold", p["drawn_edge_threshold"])
+		sm.set_shader_parameter("drawn_wobble", p["drawn_wobble"])
+		sm.set_shader_parameter("drawn_comic_bands", p["drawn_comic_bands"])
+		sm.set_shader_parameter("drawn_mono", p["drawn_mono"])
+		sm.set_shader_parameter("drawn_detail", p["drawn_detail"])
+		sm.set_shader_parameter("drawn_contrast", p["drawn_contrast"])
+		sm.set_shader_parameter("drawn_random", p["drawn_random"])
+		sm.set_shader_parameter("drawn_seed", p["drawn_seed"])
+		sm.set_shader_parameter("newspaper_enabled", p["newspaper_enabled"])
+		sm.set_shader_parameter("newspaper_strength", p["newspaper_strength"])
+		sm.set_shader_parameter("newspaper_scale", p["newspaper_scale"])
+		sm.set_shader_parameter("newspaper_contrast", p["newspaper_contrast"])
+		sm.set_shader_parameter("newspaper_mono", p["newspaper_mono"])
+		sm.set_shader_parameter("newspaper_paper", p["newspaper_paper"])
+		sm.set_shader_parameter("newspaper_angle", p["newspaper_angle"])
+		sm.set_shader_parameter("newspaper_color", p["newspaper_color"])
+		sm.set_shader_parameter("newspaper_invert", p["newspaper_invert"])
+		sm.set_shader_parameter("newspaper_dot_softness", p["newspaper_dot_softness"])
+		sm.set_shader_parameter("newspaper_ink_strength", p["newspaper_ink_strength"])
+		sm.set_shader_parameter("newspaper_background", p["newspaper_background"])
+		sm.set_shader_parameter("newspaper_detail", p["newspaper_detail"])
+		sm.set_shader_parameter("watercolor_enabled", p["watercolor_enabled"])
+		sm.set_shader_parameter("watercolor_strength", p["watercolor_strength"])
+		sm.set_shader_parameter("watercolor_bleed", p["watercolor_bleed"])
+		sm.set_shader_parameter("watercolor_paper", p["watercolor_paper"])
+		sm.set_shader_parameter("watercolor_grain", p["watercolor_grain"])
+		sm.set_shader_parameter("watercolor_edge", p["watercolor_edge"])
+		sm.set_shader_parameter("watercolor_saturation", p["watercolor_saturation"])
+		sm.set_shader_parameter("watercolor_detail", p["watercolor_detail"])
+		sm.set_shader_parameter("watercolor_lighten", p["watercolor_lighten"])
+
+
+func _clear_applied_materials() -> void:
+	for entry in _applied_canvas_items:
+		var node: Variant = entry.get("node")
+		if is_instance_valid(node) and node is CanvasItem:
+			var prev: Variant = entry.get("previous")
+			(node as CanvasItem).material = prev if prev is Material else null
+	_applied_canvas_items.clear()
+
+	for entry in _applied_meshes:
+		var node_v: Variant = entry.get("node")
+		if is_instance_valid(node_v) and node_v is GeometryInstance3D:
+			var g := node_v as GeometryInstance3D
+			var override_all: bool = bool(entry.get("override_all", true))
+			var prev_override: Variant = entry.get("previous_override")
+			var prev_surface0: Variant = entry.get("previous_surface0")
+			if override_all:
+				g.material_override = prev_override if prev_override is Material else null
+			else:
+				if g is MeshInstance3D:
+					(g as MeshInstance3D).set_surface_override_material(0, prev_surface0 if prev_surface0 is Material else null)
+				else:
+					g.material_override = prev_override if prev_override is Material else null
+	_applied_meshes.clear()
+
+
+func _collect_children_recursive(root: Node) -> Array[Node]:
+	var out: Array[Node] = []
+	if root == null:
+		return out
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		for child in cur.get_children():
+			out.append(child)
+			stack.push_back(child)
+	return out
 
 
 # --- Runtime helpers -------------------------------------------------------
+
+## Re-apply (useful if the target's mesh/material changed at runtime).
+func refresh() -> void:
+	_rebuild()
+
 
 ## Switch to the next filter (wraps around).
 func next_filter() -> void:

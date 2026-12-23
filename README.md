@@ -15,72 +15,21 @@ Einfacher Godot-4-Pixelator für **alles**:
 
 ---
 
-## Einheitlicher Filter-Node: `GDShader` (ColorRect)
+## Einheitlicher Filter-Node: `GDShader`
 
-Ein einziger `ColorRect` für alle Screen-/Bereichs-Filter. Einfach in die Szene ziehen (am besten unter `CanvasLayer`), `full_screen` an/aus und im Inspector bei `filter` den gewünschten Look auswählen:
+`GDShader` ist ein einzelner Node für **alle** Filter (Screen, 2D-Objekt, 3D-Objekt):
 
-| `filter` | Look |
-|---|---|
-| `Pixelation` | Klassische Retro-Pixelation (`pixel_size`, `color_steps`, `dither`, Palette) |
-| `Sketch` | Bleistiftzeichnung auf Papier |
-| `Ink` | Tusche mit Aquarell-Wash |
-| `Comic` | Cel-Shading, kräftige Farben und Konturen |
-| `Woodcut` | Holzschnitt/Linoldruck |
-| `Chalk` | Kreide auf dunkler Tafel |
-| `Mosaic` | Mosaik-Fliesen |
-| `Glass` | Geriffeltes/Glas-Block-Glas |
-| `Pointillism` | Punktmalerei |
-| `Crayon` | Wachsmalstifte auf Papier |
-| `Blueprint` | Blaupause |
-| `Risograph` | Spot-Ink-Druck |
-| `Stained Glass` | Buntglas mit Bleieinfassung |
-| `Halftone` | CMYK-Halftone-Punkte |
-| `VHS` | VHS-Kassette mit Tracking-Band und Chroma-Wobble |
-| `Thermal` | Wärmebildkamera |
-| `Night Vision` | Nachtsicht (grüner Phosphor) |
-| `Game Boy` | Game-Boy-LCD (4 Grüntöne) |
-| `Sepia` | Altes Sepia-Foto mit Korn und Kratzern |
-| `Neon` | Neonreklame mit Leuchtkanten |
-| `Pop Art` | Warhol-Pop-Art mit kräftigen Plakatfarben |
-| `Cross-stitch` | Kreuzstich-Stickerei auf Aida-Stoff |
-| `Knit` | Strickmuster aus Wolle |
-| `Beads` | Bügelperlen auf Steckplatte |
-| `Quilt` | Patchwork-Decke mit Nähgarn-Nähten |
-| `ASCII` | ASCII-Terminal mit prozeduralen Zeichen |
-| `Jigsaw` | Puzzle-Teile mit gewellten Kanten |
-| `Lego` | Klemmbausteine mit Noppen |
-| `Camo` | Militär-Tarnmuster |
-| `Tie-Dye` | Tie-Dye-Farbwirbel |
-| `Holographic` | Holografische Folie mit Regenbogen-Schimmer |
-| `Marble` | Marmor mit Adern |
-| `Wood Grain` | Holzmaserung mit Ringen und Astlöchern |
-| `Rust` | Verrostetes Metall |
-| `Photocopy` | Fotokopie / Xerox mit Toner-Korn |
-| `Dot Matrix` | Nadeldrucker-Punkte auf Endlospapier |
-| `Etching` | Kupferstich mit feinen Linien |
-| `Clay` | Knetmasse / Claymation mit Fingerabdrücken |
-| `Felt` | Filz mit Fasern und Flusen |
-| `Paper Cutout` | Geschichtete Papier-Ausschnitte |
-| `Low Poly` | Low-Poly-Facetten |
-| `Mondrian` | Mondrian-Rechtecke in Primärfarben |
-| `Sticker` | Aufkleber mit weißem Die-Cut-Rand und Glanz |
-| `Spray` | Sprühfarbe / Graffiti mit Overspray |
-| `Glitch` | Datamosh-Glitch mit Block-Artefakten |
-| `Punch Card` | Lochkarte |
-| `Cardboard` | Karton mit Riffelung, Klebeband, Knicken und ausgefransten Rändern |
-| `Watercolor / Painting` | Gemälde auf Leinwand (Öl-/Aquarell-Look: Pinselstriche, Pigmentkanten, Impasto-Relief, Canvas-Gewebe) |
-| `Newspaper / Halftone` | Zeitungs-Halftone (Rasterpunkte, Papierstruktur, Druckerschwärze) |
-| `CRT / VFX` | Chromatic Aberration, Vignette, Noise, Scanlines |
-| `Off` | Kein Filter |
-| `Custom (Layers)` | Mehrere Layer kombinieren: `pixelate_enabled`, `drawn_enabled`, `newspaper_enabled`, `watercolor_enabled`, `crt_enabled` |
-
-- `enabled` schaltet den kompletten Node an/aus.
-- `full_screen = true` filtert den ganzen Screen, `full_screen = false` nur den Bereich des ColorRects.
-- Im Inspector werden nur die Parameter des aktiven Filters angezeigt.
-- Bei `Sketch`/`Ink`/`Comic` usw. steuern `drawn_random` + `drawn_seed` die Zufallsvariation, `mix_amount` blendet zwischen Original und Filter.
-- Für Code: `next_filter()` / `previous_filter()` / `cycle_filter()` zum Durchschalten, `set_filter_by_name("Comic")`, `toggle_enabled()`, `set_enabled(true)`, `randomize_seed()`.
-- Im Inspector gibt es Schnellaktionen: nächster/vorheriger Filter und „Muster neu würfeln“ (neuer Seed).
-- Die alten Einzel-Nodes (`GDPixelDrawn`, `GDPixelNewspaper`, `GDPixelWatercolor`, `GDPixelCRT`, `GDPixelOverlay`) bleiben für bestehende Szenen erhalten, werden aber nicht mehr neu im „Node erstellen“-Dialog angeboten – `GDShader` ersetzt sie.
+- **Filter** per Dropdown wählen (Pixelation, alle Drawn-Styles, Watercolor, Newspaper, CRT, Custom).
+- **Mode**:
+  - `AUTO` (Standard): Screen-Overlay. Wenn der Parent ein visuelles 2D-Objekt (`TextureRect`, `Sprite2D`, `AnimatedSprite2D`, `Polygon2D` usw.) oder ein 3D-Objekt (`MeshInstance3D`/`Node3D`) ist, wird der Filter automatisch auf dieses Objekt angewendet.
+  - `SCREEN`: Fullscreen/Area-Overlay (liest den Screen hinter dem Rect).
+  - `OBJECT`: Filter auf das Parent-Objekt anwenden (füllt die Form des Objekts, inkl. Custom Shapes/Alpha).
+  - `TARGET`: Filter auf `target` anwenden.
+- **Custom Shapes / UI-Objekte**: `GDShader` als Child des Objekts platzieren und `mode = OBJECT` (oder `AUTO`; bei 2D-Objekten mit `full_screen = false`). Der CanvasItem-Shader wird auf das Objekt gelegt, daher folgt der Effekt exakt der Objektform/Alpha.
+- **3D**: als Child eines `MeshInstance3D`/`Node3D` platzieren oder `target` auf das 3D-Objekt setzen (AUTO erkennt 3D-Parents). `refresh()` nach Material/Mesh-Wechsel aufrufen.
+- Fuer Screen-Overlays: `full_screen = true`, ideal unter einem `CanvasLayer`.
+- `filter_strength` (0-2), `pattern_scale` (0.25-4), `randomize_seed()`/`next_filter()`/`previous_filter()`/`set_filter_by_name()`/`toggle_enabled()`.
+- Die alten Einzel-Nodes (`GDPixelDrawn`, `GDPixelNewspaper`, `GDPixelWatercolor`, `GDPixelCRT`, `GDPixelOverlay`) bleiben für bestehende Szenen erhalten, werden aber nicht mehr neu im "Node erstellen"-Dialog angeboten - `GDShader` ersetzt sie.
 
 ## Schnellstart (einfachste Nutzung)
 **Tipp (am universellsten):** Einen `GDPixel`-Node in die Szene legen und `target_group` (z. B. `pixel`) setzen. Dann bekommen alle Nodes in dieser Gruppe automatisch Pixelation (2D + 3D/GeometryInstance3D).
