@@ -1,4 +1,4 @@
-﻿shader_type canvas_item;
+shader_type canvas_item;
 
 ## Pixelate this object's own texture (not the screen behind it).
 ## Apply as a material to any CanvasItem (Sprite2D, TextureRect, AnimatedSprite2D, etc.).

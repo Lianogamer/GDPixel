@@ -1,4 +1,4 @@
-﻿@tool
+@tool
 class_name GDPixelScene3D
 extends SubViewportContainer
 
