@@ -1,6 +1,6 @@
 ﻿# GDPixel
 
-Simple, universal **Godot 4** pixelation addon for 3D scenes, 3D objects, 2D objects, full screen, and screen regions (Megabonk-style friendly).
+Simple, universal **Godot 4** pixelation and style-filter addon for 3D scenes, 3D objects, 2D objects, full screen, and screen regions (Megabonk-style friendly).
 
 Einfacher Godot-4-Pixelator für **alles**:
 - ganze 3D-Szenen (Megabonk-Look)
@@ -15,14 +15,70 @@ Einfacher Godot-4-Pixelator für **alles**:
 
 ---
 
-## Einfache Filter-Nodes (drag & drop)
+## Einheitlicher Filter-Node: `GDShader` (ColorRect)
 
-- **`GDPixelDrawn`** – Handgezeichneter / Druck-Look (Screen oder Bereich). `style` = Sketch (Bleistiftzeichnung), Ink (Tusche mit Aquarell-Wash), Comic (Cel-Shading, kräftige Farben und Konturen), Woodcut (Holzschnitt/Linoldruck), Chalk (Kreide auf Tafel), Mosaic (Mosaik-Fliesen), Glass (geriffeltes Glas), Pointillism (Punktmalerei), Crayon (Wachsmalstifte), Blueprint (Blaupause), Risograph (Spot-Ink-Druck), Stained (Buntglas). `randomness` + `random_seed` steuern die Zufallsvariation.
-- **`GDPixelNewspaper`** – Zeitungs-Halftone-Look (Rasterpunkte, Papierstruktur, Druckerschwärze).
-- **`GDPixelWatercolor`** – Gemälde auf Leinwand (Öl-/Aquarell-Look: sichtbare Pinselstriche, Pigmentkanten, Impasto-Relief, Canvas-Gewebe).
-- **`GDPixelCRT`** – CRT/VFX (Chromatic Aberration, Vignette, Noise, Scanlines).
+Ein einziger `ColorRect` für alle Screen-/Bereichs-Filter. Einfach in die Szene ziehen (am besten unter `CanvasLayer`), `full_screen` an/aus und im Inspector bei `filter` den gewünschten Look auswählen:
 
-Alle als Overlay-Node: einfach in die Szene ziehen (`full_screen` an/aus für Screen oder Bereich).
+| `filter` | Look |
+|---|---|
+| `Pixelation` | Klassische Retro-Pixelation (`pixel_size`, `color_steps`, `dither`, Palette) |
+| `Sketch` | Bleistiftzeichnung auf Papier |
+| `Ink` | Tusche mit Aquarell-Wash |
+| `Comic` | Cel-Shading, kräftige Farben und Konturen |
+| `Woodcut` | Holzschnitt/Linoldruck |
+| `Chalk` | Kreide auf dunkler Tafel |
+| `Mosaic` | Mosaik-Fliesen |
+| `Glass` | Geriffeltes/Glas-Block-Glas |
+| `Pointillism` | Punktmalerei |
+| `Crayon` | Wachsmalstifte auf Papier |
+| `Blueprint` | Blaupause |
+| `Risograph` | Spot-Ink-Druck |
+| `Stained Glass` | Buntglas mit Bleieinfassung |
+| `Halftone` | CMYK-Halftone-Punkte |
+| `VHS` | VHS-Kassette mit Tracking-Band und Chroma-Wobble |
+| `Thermal` | W?rmebildkamera |
+| `Night Vision` | Nachtsicht (gr?ner Phosphor) |
+| `Game Boy` | Game-Boy-LCD (4 Gr?nt?ne) |
+| `Sepia` | Altes Sepia-Foto mit Korn und Kratzern |
+| `Neon` | Neonreklame mit Leuchtkanten |
+| `Pop Art` | Warhol-Pop-Art mit kr?ftigen Plakatfarben |
+| `Cross-stitch` | Kreuzstich-Stickerei auf Aida-Stoff |
+| `Knit` | Strickmuster aus Wolle |
+| `Beads` | B?gelperlen auf Steckplatte |
+| `Quilt` | Patchwork-Decke mit N?hgarn-N?hten |
+| `ASCII` | ASCII-Terminal mit prozeduralen Zeichen |
+| `Jigsaw` | Puzzle-Teile mit gewellten Kanten |
+| `Lego` | Klemmbausteine mit Noppen |
+| `Camo` | Milit?r-Tarnmuster |
+| `Tie-Dye` | Tie-Dye-Farbwirbel |
+| `Holographic` | Holografische Folie mit Regenbogen-Schimmer |
+| `Marble` | Marmor mit Adern |
+| `Wood Grain` | Holzmaserung mit Ringen und Astl?chern |
+| `Rust` | Verrostetes Metall |
+| `Photocopy` | Fotokopie / Xerox mit Toner-Korn |
+| `Dot Matrix` | Nadeldrucker-Punkte auf Endlospapier |
+| `Etching` | Kupferstich mit feinen Linien |
+| `Clay` | Knetmasse / Claymation mit Fingerabdr?cken |
+| `Felt` | Filz mit Fasern und Flusen |
+| `Paper Cutout` | Geschichtete Papier-Ausschnitte |
+| `Low Poly` | Low-Poly-Facetten |
+| `Mondrian` | Mondrian-Rechtecke in Prim?rfarben |
+| `Sticker` | Aufkleber mit wei?em Die-Cut-Rand und Glanz |
+| `Spray` | Spr?hfarbe / Graffiti mit Overspray |
+| `Glitch` | Datamosh-Glitch mit Block-Artefakten |
+| `Punch Card` | Lochkarte |
+| `Watercolor / Painting` | Gemälde auf Leinwand (Öl-/Aquarell-Look: Pinselstriche, Pigmentkanten, Impasto-Relief, Canvas-Gewebe) |
+| `Newspaper / Halftone` | Zeitungs-Halftone (Rasterpunkte, Papierstruktur, Druckerschwärze) |
+| `CRT / VFX` | Chromatic Aberration, Vignette, Noise, Scanlines |
+| `Off` | Kein Filter |
+| `Custom (Layers)` | Mehrere Layer kombinieren: `pixelate_enabled`, `drawn_enabled`, `newspaper_enabled`, `watercolor_enabled`, `crt_enabled` |
+
+- `enabled` schaltet den kompletten Node an/aus.
+- `full_screen = true` filtert den ganzen Screen, `full_screen = false` nur den Bereich des ColorRects.
+- Im Inspector werden nur die Parameter des aktiven Filters angezeigt.
+- Bei `Sketch`/`Ink`/`Comic` usw. steuern `drawn_random` + `drawn_seed` die Zufallsvariation, `mix_amount` blendet zwischen Original und Filter.
+- Für Code: `next_filter()` / `previous_filter()` / `cycle_filter()` zum Durchschalten, `set_filter_by_name("Comic")`, `toggle_enabled()`, `set_enabled(true)`.
+- Die alten Einzel-Nodes (`GDPixelDrawn`, `GDPixelNewspaper`, `GDPixelWatercolor`, `GDPixelCRT`, `GDPixelOverlay`) bleiben für bestehende Szenen erhalten, werden aber nicht mehr neu im „Node erstellen“-Dialog angeboten – `GDShader` ersetzt sie.
 
 ## Schnellstart (einfachste Nutzung)
 **Tipp (am universellsten):** Einen `GDPixel`-Node in die Szene legen und `target_group` (z. B. `pixel`) setzen. Dann bekommen alle Nodes in dieser Gruppe automatisch Pixelation (2D + 3D/GeometryInstance3D).
@@ -59,26 +115,27 @@ Wichtige Settings:
 - `contrast` / `brightness` / `saturation`
 - `scanline_strength`
 - `palette_texture` + `palette_size` + `palette_mode` (Luminanz oder Nearest-RGB Palette-Lookup)
-- **Drawn-Filter:** `drawn_enabled`, `drawn_mode` (`Sketch`/`Ink`/`Comic`/`Woodcut`/`Chalk`/`Mosaic`/`Glass`/`Pointillism`/`Crayon`/`Blueprint`/`Risograph`/`Stained`), `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink`, `drawn_edge_threshold`, `drawn_wobble`, `drawn_comic_bands`, `drawn_mono`, `drawn_detail`, `drawn_contrast`, `drawn_random`, `drawn_seed`
+- **Drawn-Filter:** `drawn_enabled`, `drawn_mode` (45 Styles, siehe `GDShader`-Tabelle), `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink`, `drawn_edge_threshold`, `drawn_wobble`, `drawn_comic_bands`, `drawn_mono`, `drawn_detail`, `drawn_contrast`, `drawn_random`, `drawn_seed`
 - **Newspaper-Filter:** `newspaper_enabled`, `newspaper_strength`, `newspaper_scale`, `newspaper_contrast`, `newspaper_mono`, `newspaper_paper`, `newspaper_angle`, `newspaper_color`, `newspaper_invert`, `newspaper_dot_softness`, `newspaper_ink_strength`, `newspaper_background` (Halftone/Zeitungs-Look)
 - **Watercolor/Paint-Filter:** `watercolor_enabled`, `watercolor_strength`, `watercolor_bleed`, `watercolor_paper`, `watercolor_grain`, `watercolor_edge`, `watercolor_saturation`, `watercolor_detail`, `watercolor_lighten`
 - **CRT/VFX:** `crt_enabled`, `crt_strength`, `crt_chromatic`, `crt_vignette`, `crt_noise`
 
-### 4) Ganzen Screen pixelieren
+### 4) Ganzen Screen filtern
 
-Option A (Overlay-Node, sehr direkt):
-1. `GDPixelOverlay` in die Szene ziehen (am besten unter `CanvasLayer`).
+Option A (`GDShader`-ColorRect, sehr direkt):
+1. `GDShader` in die Szene ziehen (am besten unter `CanvasLayer`).
 2. `full_screen = true` lassen.
+3. Bei `filter` den Look auswählen (z. B. `Comic`, `Watercolor / Painting`, `Sketch` oder `Pixelation`).
 
 Option B (universell):
 1. `GDPixel` in die Szene setzen.
 2. `mode = SCREEN` wählen.
 
-### 5) Nur einen Screen-Bereich pixelieren
+### 5) Nur einen Screen-Bereich filtern
 
-1. `GDPixelOverlay` hinzufügen.
+1. `GDShader` hinzufügen.
 2. `full_screen = false`.
-3. Rect-Position/Größe auf den gewünschten Bereich setzen.
+3. Rect-Position/Größe auf den gewünschten Bereich setzen und `filter` wählen.
 
 So wird nur der Bereich hinter dem Overlay pixeliert.
 
@@ -97,16 +154,28 @@ Vorteil: 3D wird chunky gerendert, UI außerhalb von `GDPixelScene3D` bleibt sch
 ### 7) Einzelnes 3D-Objekt als echter Low-Res-Render (isoliert)
 
 1. `GDPixelObject3D` in die Szene ziehen.
-2. Dein 3D-Objekt als Child hinzuf?gen (wird zur Laufzeit in den internen Viewport verschoben).
-3. `transparent_bg = true` (Default) f?r Objekt-only Darstellung.
+2. Dein 3D-Objekt als Child hinzufügen (wird zur Laufzeit in den internen Viewport verschoben).
+3. `transparent_bg = true` (Default) für Objekt-only Darstellung.
 4. `pixel_size` einstellen.
 5. Optional: `camera_distance`, `camera_height`, `object_rotation_degrees`, `rotation_speed_degrees`.
 
-`GDPixelObject3D` erstellt standardm??ig eine Auto-Kamera und ein Auto-Light (falls keine vorhanden sind).
+`GDPixelObject3D` erstellt standardmäßig eine Auto-Kamera und ein Auto-Light (falls keine vorhanden sind).
 
 ---
 
 ## Nodes
+
+### `GDShader` (einheitlicher Screen-/Bereichs-Filter, ColorRect)
+- `filter` (Off, Pixelation, Sketch, Ink, Comic, Woodcut, Chalk, Mosaic, Glass, Pointillism, Crayon, Blueprint, Risograph, Stained Glass, Watercolor / Painting, Newspaper / Halftone, CRT / VFX, Custom (Layers))
+- `enabled`, `full_screen`, `ignore_mouse`
+- Pixelation: `pixel_size`, `color_steps`, `dither`, `mix_amount`, `palette_texture`, `palette_size`, `palette_mode`
+- Color: `contrast`, `brightness`, `saturation`, `scanline_strength`
+- Custom-Layer: `pixelate_enabled`, `drawn_enabled`, `newspaper_enabled`, `watercolor_enabled`, `crt_enabled`
+- Stil-Parameter: `drawn_mode`, `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink`, `drawn_edge_threshold`, `drawn_wobble`, `drawn_comic_bands`, `drawn_mono`, `drawn_detail`, `drawn_contrast`, `drawn_random`, `drawn_seed`
+- Watercolor: `watercolor_strength`, `watercolor_bleed`, `watercolor_paper`, `watercolor_grain`, `watercolor_edge`, `watercolor_saturation`, `watercolor_detail`, `watercolor_lighten`
+- Newspaper: `newspaper_strength`, `newspaper_scale`, `newspaper_contrast`, `newspaper_mono`, `newspaper_paper`, `newspaper_angle`, `newspaper_color`, `newspaper_invert`, `newspaper_dot_softness`, `newspaper_ink_strength`, `newspaper_background`
+- CRT: `crt_strength`, `crt_chromatic`, `crt_vignette`, `crt_noise`
+- Methoden: `next_filter()`, `previous_filter()`, `cycle_filter()`, `set_filter_by_name(name)`, `get_filter_name()`, `toggle_enabled()`, `set_enabled(bool)`
 
 ### `GDPixel` (universell, einfach)
 Ein Node zum „Dranhängen“. Funktioniert für:
@@ -129,7 +198,8 @@ Praktische Properties:
 - `preserve_material`
 - `enabled`
 
-### `GDPixelOverlay` (Screen / Bereich)
+### `GDPixelOverlay` (alt, weiterhin kompatibel)
+- Wird nicht mehr im „Node erstellen“-Dialog angeboten; für neue Szenen `GDShader` verwenden.
 - `full_screen`
 - `pixel_size`, `color_steps`, `dither`, `mix_amount`
 - `contrast`, `brightness`, `saturation`, `scanline_strength`
@@ -149,7 +219,7 @@ Praktische Properties:
 - `pixel_size`, `transparent_bg`, `nearest_filter`
 - `camera_distance`, `camera_height`, `camera_look_at`, `camera_fov`
 - `object_rotation_degrees`, `rotation_speed_degrees`
-- unterst?tzt Post-Process/Filter (Drawn/Ink/Comic, Newspaper, Watercolor, Palette, Color-Adjust) auf dem 3D-Output
+- unterstützt Post-Process/Filter (Drawn/Ink/Comic, Newspaper, Watercolor, Palette, Color-Adjust) auf dem 3D-Output
 
 ---
 
@@ -165,7 +235,7 @@ Praktische Properties:
 - **Viele 3D-Objekte pixelieren:** `GDPixel` auf Parent oder `GDPixelScene3D`
 - **Komplette 3D-Szene im Megabonk-Look:** `GDPixelScene3D` (beste Option)
 - **Einzelnes 2D-Objekt:** `GDPixel` als Child oder `pixelate_canvas_item.gdshader`
-- **Ganzer Screen / nur Bereich:** `GDPixelOverlay`
+- **Ganzer Screen / nur Bereich:** `GDShader` (ColorRect; `filter` wählen, `full_screen` an/aus)
 
 ## Demos
 

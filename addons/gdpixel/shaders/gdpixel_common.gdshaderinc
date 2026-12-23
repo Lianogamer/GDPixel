@@ -164,7 +164,7 @@ vec3 gdp_sketch(vec3 base, float edge, vec2 p, float outline, float hatch, float
 	vec3 pencil_tint = mix(vec3(1.0), chroma, 0.46) * 0.56;
 	vec3 graphite = vec3(0.170, 0.164, 0.180);
 	vec3 lead = mix(graphite, pencil_tint, keep * 0.55);
-	vec3 lead_dark = mix(lead, graphite, 0.65) * 0.52;
+	vec3 lead_dark = mix(lead, graphite, 0.65) * 0.46;
 
 	// Shading comes from hand-drawn strokes of graphite, not a line grid.
 	// The fill stays light and airy so the drawing reads as a pencil sketch
@@ -177,12 +177,12 @@ vec3 gdp_sketch(vec3 base, float edge, vec2 p, float outline, float hatch, float
 	float hm = clamp(hatch, 0.0, 2.0);
 	float shade = smoothstep(0.30, 0.99, dark);
 	float fill_a = shade * pressure * 0.06;
-	fill_a += shade * pressure * smoothstep(0.34, 0.86, m1) * 0.45 * hm;
+	fill_a += shade * pressure * smoothstep(0.34, 0.86, m1) * 0.52 * hm;
 	fill_a += smoothstep(0.72, 0.99, dark) * smoothstep(0.38, 0.86, m2) * 0.17 * hm;
 	fill_a = clamp(fill_a, 0.0, 0.72);
 
 	// Pencil contour: solid line with pressure variation and slight breaks.
-	float th = 0.13 + clamp(edge_threshold, 0.0, 1.0) * 0.46;
+	float th = 0.11 + clamp(edge_threshold, 0.0, 1.0) * 0.44;
 	float line = smoothstep(th, th + 0.10, edge);
 	float lpress = 0.78 + 0.22 * vnoise(p * 0.09 + vec2(4.0, 6.0));
 	line = clamp(line * clamp(outline, 0.0, 2.0) * 1.0 * lpress, 0.0, 0.98);
@@ -441,14 +441,15 @@ vec3 gdp_woodcut(vec3 base, float edge, vec2 p, float outline, float edge_thresh
 	lum = clamp((lum - 0.5) * contrast + 0.5, 0.0, 1.0);
 	float gr = vnoise(vec2((q.x + q.y) * 0.075 + 3.0, (q.x - q.y) * 0.58) + seed);
 	float bl = fbm2(q * 0.032 + 5.0);
+	lum = pow(max(lum, 0.0), 0.55);
 	float d = lum + (bl - 0.5) * (0.10 + 0.22 * rnd) + (gr - 0.5) * (0.06 + 0.12 * rnd);
 	float t = 1.0 - clamp(d, 0.0, 1.0);
 	// Solid ink masses.
-	float ink = smoothstep(0.47, 0.53, t);
+	float ink = smoothstep(0.60, 0.70, t);
 	// Mid tones are carved out as diagonal gouge hatching.
 	float gouge = vnoise(vec2((q.x - q.y) * 0.52 + 7.0, (q.x + q.y) * 0.065) + seed);
-	float hatch = smoothstep(0.46, 0.60, gouge);
-	ink = max(ink, smoothstep(0.28, 0.34, t) * (1.0 - ink) * hatch * 0.92);
+	float hatch = smoothstep(0.44, 0.58, gouge);
+	ink = max(ink, smoothstep(0.40, 0.50, t) * (1.0 - ink) * hatch * 0.85);
 	// Contour lines are cut bold and black.
 	float th = 0.14 + clamp(edge_threshold, 0.0, 1.0) * 0.46;
 	float line = smoothstep(th, th + 0.10, edge) * clamp(outline, 0.0, 2.0) * 0.95;
@@ -468,7 +469,7 @@ vec3 gdp_chalk(vec3 base, float edge, vec2 p, float outline, float edge_threshol
 	vec2 q = p + vec2(seed * 11.7, seed * 5.3);
 	float lum = luminance(base);
 	lum = clamp((lum - 0.5) * contrast + 0.5, 0.0, 1.0);
-	vec3 board = vec3(0.088, 0.118, 0.108);
+	vec3 board = vec3(0.105, 0.135, 0.122);
 	board *= 0.80 + 0.42 * fbm2(q * 0.014 + vec2(2.0, 7.0));
 	// Each seed picks a slightly different chalk stroke angle.
 	float ang = (hash21(vec2(seed, 3.7)) - 0.5) * 1.5;
@@ -484,8 +485,8 @@ vec3 gdp_chalk(vec3 base, float edge, vec2 p, float outline, float edge_threshol
 	hsv.z = clamp(0.56 + pow(max(lum, 0.0001), 0.42) * 0.46, 0.0, 1.0);
 	vec3 chalk = hsv2rgb(hsv);
 	chalk = mix(chalk, vec3(0.93, 0.93, 0.89), 0.24);
-	float cover = smoothstep(0.20, 0.80, lum + (stroke - 0.5) * (0.25 + 0.35 * rnd) + (tooth - 0.5) * 0.18);
-	float dust = 0.50 + 0.50 * smoothstep(0.28, 0.78, fine);
+	float cover = smoothstep(0.08, 0.68, lum + (stroke - 0.5) * (0.25 + 0.35 * rnd) + (tooth - 0.5) * 0.18);
+	float dust = 0.62 + 0.38 * smoothstep(0.28, 0.78, fine);
 	cover *= dust;
 	// Stray chalk dust specks in the dark areas.
 	float speck = smoothstep(0.955, 0.995, vnoise(q * 1.15 + 13.0)) * rnd * 0.55;
@@ -626,13 +627,13 @@ vec3 gdp_pointillism(vec3 base, float edge, vec2 p, float outline, float edge_th
 
 // Crayon / wax pastel drawing: saturated waxy strokes on paper tooth.
 vec3 gdp_crayon(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
-	vec3 paper_col = paper_base(p, 0.55);
+	vec3 paper_col = paper_base(p, 0.40);
 	vec2 q = p + vec2(seed * 9.7, seed * 3.3);
 	float lum = luminance(base);
 	lum = clamp((lum - 0.5) * contrast + 0.5, 0.0, 1.0);
 	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
-	hsv.y = clamp(hsv.y * 1.18 + 0.06, 0.0, 1.0);
-	hsv.z = clamp(0.30 + lum * 0.62, 0.0, 0.96);
+	hsv.y = clamp(hsv.y * 1.35 + 0.10, 0.0, 1.0);
+	hsv.z = clamp(0.38 + lum * 0.62, 0.0, 0.98);
 	vec3 wax = hsv2rgb(hsv);
 	// Layered directional wax scribbles.
 	float k = max(hatch_scale, 6.0) / 14.0;
@@ -647,11 +648,11 @@ vec3 gdp_crayon(vec3 base, float edge, vec2 p, float outline, float edge_thresho
 	float grain = vnoise(q * 0.32 + vec2(8.0, 1.0));
 	float scribble = smoothstep(0.32, 0.72, m1 * 0.62 + m2 * 0.38);
 	float tone = 1.0 - lum;
-	float wax_amt = smoothstep(0.10, 0.80, tone * 0.85 + (scribble - 0.5) * (0.35 + 0.25 * rnd));
+	float wax_amt = smoothstep(0.02, 0.62, tone * 0.92 + (scribble - 0.5) * (0.30 + 0.20 * rnd));
 	// Paper tooth resists the wax, leaving tiny light gaps.
 	float resist = smoothstep(0.30, 0.72, tooth + (grain - 0.5) * 0.3);
-	wax_amt *= 0.30 + 0.70 * resist;
-	wax_amt = clamp(wax_amt * 1.04, 0.0, 0.92);
+	wax_amt *= 0.45 + 0.55 * resist;
+	wax_amt = clamp(wax_amt * 1.22, 0.0, 0.96);
 	vec3 col = mix(paper_col, wax, wax_amt);
 	// Dark wax contour with pressure breaks.
 	vec3 dark = mix(wax * 0.35, vec3(0.11, 0.10, 0.12), 0.55);
@@ -785,6 +786,797 @@ vec3 gdp_stained(vec3 base, float edge, vec2 p, float outline, float edge_thresh
 	return clamp(col, 0.0, 1.0);
 }
 
+// ---------------------------------------------------------------------------
+// Second wave of styles: screens, prints, crafts and materials.
+
+// Distance from point p to segment a-b.
+float gdp_seg_dist(vec2 p, vec2 a, vec2 b) {
+	vec2 pa = p - a;
+	vec2 ba = b - a;
+	float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);
+	return length(pa - ba * h);
+}
+
+// One AM halftone screen cell. Returns 1 inside the dot.
+float gdp_halftone_dot(vec2 q, float ang, float cell, float amount, float aa) {
+	float ca = cos(ang);
+	float sa = sin(ang);
+	vec2 r = vec2(q.x * ca + q.y * sa, -q.x * sa + q.y * ca) / max(cell, 1.0);
+	vec2 g = fract(r) - 0.5;
+	float d = length(g) * 1.41421356;
+	float rad = sqrt(clamp(amount, 0.0, 1.0)) * 0.80;
+	return 1.0 - smoothstep(rad - aa, rad + aa, d);
+}
+
+// Halftone: classic CMYK colour separation with rotated dot screens.
+vec3 gdp_halftone(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 5.1, seed * 2.7);
+	float cell = clamp(hatch_scale * 0.80, 6.0, 30.0);
+	float aa = 0.10;
+	vec3 c = clamp((base - 0.5) * contrast + 0.5, 0.0, 1.0);
+	vec3 ink = (1.0 - c) * 0.82;
+	float jitter = 0.85 + 0.30 * rnd;
+	float dR = gdp_halftone_dot(q, 0.26, cell, ink.x * jitter, aa);
+	float dG = gdp_halftone_dot(q, 0.79, cell, ink.y * jitter, aa);
+	float dB = gdp_halftone_dot(q, 1.31, cell, ink.z * jitter, aa);
+	vec3 paper = vec3(0.96, 0.95, 0.90) * (0.96 + 0.06 * fbm2(q * 0.05));
+	vec3 col = paper;
+	col *= mix(vec3(1.0), vec3(0.10, 0.65, 0.85), dR * 0.90);
+	col *= mix(vec3(1.0), vec3(0.92, 0.20, 0.55), dG * 0.90);
+	col *= mix(vec3(1.0), vec3(1.00, 0.86, 0.15), dB * 0.88);
+	// Extra black key dots for punch in the shadows.
+	float key = smoothstep(0.55, 0.18, luminance(c));
+	float kd = gdp_halftone_dot(q, 0.52, cell, key, aa);
+	col = mix(col, col * 0.30, kd * 0.65);
+	// Contours.
+	float th = 0.16 + clamp(edge_threshold, 0.0, 1.0) * 0.44;
+	float line = smoothstep(th, th + 0.10, edge) * clamp(outline, 0.0, 1.8) * 0.50;
+	col *= 1.0 - line * 0.75;
+	col *= 0.94 + 0.10 * vnoise(q * 0.9);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// VHS tape: per-line chroma wobble, tracking band, scanlines and dropout.
+vec3 gdp_vhs(vec3 base, float edge, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 3.3, seed * 1.7);
+	float line = floor(q.y);
+	float ln = hash21(vec2(line, seed + 1.0));
+	float wob = (vnoise(vec2(q.y * 0.35, seed * 2.0)) - 0.5) * (0.16 + 0.20 * rnd);
+	float wob2 = (vnoise(vec2(q.y * 0.14 + 8.0, seed)) - 0.5) * (0.10 + 0.16 * rnd);
+	vec3 col = base;
+	col.r = clamp(col.r + wob * 0.55 + (ln - 0.5) * 0.05, 0.0, 1.0);
+	col.g = clamp(col.g + wob2 * 0.30, 0.0, 1.0);
+	col.b = clamp(col.b - wob * 0.45 - (ln - 0.5) * 0.05, 0.0, 1.0);
+	vec3 hsv = rgb2hsv(col);
+	hsv.y = clamp(hsv.y * 1.12 + 0.04, 0.0, 1.0);
+	col = hsv2rgb(hsv);
+	// Tracking band rolling down the picture.
+	float band = fract(q.y * 0.0016 + seed * 0.07);
+	float track = smoothstep(0.020, 0.0, abs(band - 0.5)) * 0.9;
+	col = mix(col, col * 1.35 + 0.06, track * 0.55);
+	col += (hash21(q + seed) - 0.5) * 0.10 * (0.4 + rnd);
+	col *= 0.86 + 0.14 * sin(q.y * 3.14159);
+	float drop = smoothstep(0.992, 1.0, hash21(vec2(floor(q.y * 0.5), seed * 5.0))) * rnd;
+	col = mix(col, vec3(0.85, 0.86, 0.90), drop * 0.5);
+	col = mix(col, col * 0.75, smoothstep(0.15, 0.55, edge) * 0.30);
+	col = clamp((col - 0.5) * contrast + 0.5, 0.0, 1.0);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Inferno-style heat palette.
+vec3 gdp_inferno(float t) {
+	t = clamp(t, 0.0, 1.0);
+	vec3 c = mix(vec3(0.0, 0.0, 0.02), vec3(0.34, 0.06, 0.43), smoothstep(0.0, 0.25, t));
+	c = mix(c, vec3(0.74, 0.21, 0.33), smoothstep(0.25, 0.50, t));
+	c = mix(c, vec3(0.98, 0.55, 0.04), smoothstep(0.50, 0.75, t));
+	c = mix(c, vec3(0.99, 1.0, 0.64), smoothstep(0.75, 1.0, t));
+	return c;
+}
+
+// Thermal camera: heat map with sensor noise and hot edges.
+vec3 gdp_thermal(vec3 base, float edge, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 6.1, seed * 3.3);
+	float l = luminance(base);
+	float heat = fbm2(q * 0.018 + seed) - 0.5;
+	float n = (vnoise(q * 0.45) - 0.5) * (0.10 + 0.12 * rnd);
+	l = clamp((l - 0.5) * contrast + 0.5 + heat * 0.22 + n, 0.0, 1.0);
+	l = clamp(l + smoothstep(0.2, 0.7, edge) * 0.18, 0.0, 1.0);
+	vec3 col = gdp_inferno(l);
+	col = mix(vec3(0.02, 0.01, 0.08), col, smoothstep(0.0, 0.15, l));
+	// Sensor grid.
+	float grid = max(smoothstep(0.47, 0.5, abs(fract(q.x * 0.25) - 0.5)), smoothstep(0.47, 0.5, abs(fract(q.y * 0.25) - 0.5)));
+	col *= 1.0 - grid * 0.05;
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Night vision: green phosphor, grain and scanlines.
+vec3 gdp_nightvision(vec3 base, float edge, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 2.3, seed * 7.1);
+	float l = luminance(base);
+	l = clamp((l - 0.5) * contrast + 0.5, 0.0, 1.0);
+	l = pow(max(l, 0.0), 0.85);
+	vec3 col = vec3(0.06, 0.26, 0.08) * (0.25 + l * 1.25);
+	col += vec3(0.02, 0.14, 0.03) * smoothstep(0.25, 0.7, edge) * 0.5;
+	col += (vnoise(q * 0.6) - 0.5) * (0.05 + 0.08 * rnd);
+	col *= 0.82 + 0.18 * sin(q.y * 3.14159);
+	col += vec3(0.25, 0.45, 0.22) * smoothstep(0.75, 1.0, l);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Game Boy LCD: four green shades with ordered dither and a pixel grid.
+vec3 gdp_gameboy(vec3 base, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 4.7, seed * 1.3);
+	float l = luminance(base);
+	l = clamp((l - 0.5) * contrast + 0.5, 0.0, 1.0);
+	vec2 gp = floor(q * 0.5);
+	float bayer = mod(gp.x + gp.y * 2.0, 4.0) * 0.0625 + mod(gp.x * 2.0 + gp.y, 4.0) * 0.125;
+	float t = clamp(l + (bayer - 0.125) * 0.5, 0.0, 1.0);
+	vec3 c0 = vec3(0.06, 0.19, 0.06);
+	vec3 c1 = vec3(0.19, 0.38, 0.19);
+	vec3 c2 = vec3(0.55, 0.67, 0.06);
+	vec3 c3 = vec3(0.61, 0.74, 0.06);
+	vec3 col = t < 0.30 ? c0 : (t < 0.55 ? c1 : (t < 0.80 ? c2 : c3));
+	vec2 gr = abs(fract(q * 0.5) - 0.5);
+	float grid = smoothstep(0.45, 0.5, max(gr.x, gr.y));
+	col *= 1.0 - grid * 0.18;
+	col *= 0.92 + 0.12 * vnoise(q * 0.35);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Sepia: faded old photograph with grain, dust and scratches.
+vec3 gdp_sepia(vec3 base, float edge, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 3.9, seed * 8.2);
+	float l = luminance(base);
+	l = clamp((l - 0.5) * contrast + 0.5, 0.0, 1.0);
+	l = pow(max(l, 0.0), 1.15);
+	vec3 col = vec3(1.0, 0.88, 0.68) * l * 1.02 + vec3(0.14, 0.10, 0.06);
+	col += (vnoise(q * 0.9) - 0.5) * 0.10 * (0.4 + rnd);
+	col += (hash21(q + seed) - 0.5) * 0.05;
+	float dust = smoothstep(0.985, 0.999, vnoise(q * 0.7 + 3.0));
+	col = mix(col, vec3(0.85, 0.78, 0.62), dust * 0.5);
+	float scratch = smoothstep(0.995, 1.0, vnoise(vec2(q.x * 0.9, q.y * 0.02 + seed)));
+	col = mix(col, vec3(0.95, 0.90, 0.80), scratch * 0.6);
+	col *= 1.0 - smoothstep(0.3, 0.9, edge) * 0.10;
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Neon sign: dark city background and glowing tubes.
+vec3 gdp_neon(vec3 base, float edge, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 5.3, seed * 2.9);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	float l = luminance(base);
+	hsv.y = clamp(0.70 + hsv.y * 0.30, 0.0, 1.0);
+	hsv.z = 1.0;
+	vec3 tube = hsv2rgb(hsv);
+	float glow = smoothstep(0.05, 0.7, 1.0 - l) * 0.55 + smoothstep(0.25, 0.8, edge) * 0.55;
+	glow *= 0.8 + 0.3 * rnd;
+	vec3 bg = vec3(0.02, 0.012, 0.05) * (0.85 + 0.3 * fbm2(q * 0.02));
+	vec3 col = bg + tube * pow(max(glow, 0.0), 1.5) * 1.1;
+	col += tube * smoothstep(0.55, 0.95, edge) * 0.8;
+	float grid = max(smoothstep(0.48, 0.5, abs(fract(q.x * 0.12) - 0.5)), smoothstep(0.48, 0.5, abs(fract(q.y * 0.12) - 0.5)));
+	col += vec3(0.10, 0.04, 0.18) * grid * 0.12;
+	col *= 0.85 + 0.15 * sin(q.y * 3.14159);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Pop art: Warhol-style flat poster colors with halftone in the mids.
+vec3 gdp_popart(vec3 base, vec2 p, float bands, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 7.7, seed * 4.1);
+	float l = luminance(base);
+	float h = hash21(vec2(seed, 2.7));
+	vec3 cA = hsv2rgb(vec3(fract(h), 0.85, 0.95));
+	vec3 cB = hsv2rgb(vec3(fract(h + 0.33), 0.85, 0.95));
+	vec3 cC = hsv2rgb(vec3(fract(h + 0.66), 0.85, 0.95));
+	vec3 cD = vec3(0.06, 0.05, 0.08);
+	float b = max(bands, 2.0);
+	float t = soft_band(l, b);
+	vec3 col = t < 0.25 ? cA : (t < 0.5 ? cB : (t < 0.75 ? cC : cD));
+	float cell = 7.0;
+	vec2 g = fract(q / cell) - 0.5;
+	float d = length(g) * 1.414;
+	float rad = 0.55 + 0.2 * sin(l * 3.14159);
+	float dotm = 1.0 - smoothstep(rad - 0.12, rad + 0.12, d);
+	col = mix(col, col * 0.55, dotm * smoothstep(0.3, 0.7, t) * 0.35);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Cross-stitch embroidery on aida fabric.
+vec3 gdp_crossstitch(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	float cell = clamp(hatch_scale * 0.80, 6.0, 26.0);
+	vec2 q = p + vec2(seed * 3.7, seed * 6.1);
+	vec2 g = q / cell;
+	vec2 id = floor(g);
+	vec2 f = fract(g);
+	vec3 fabric = vec3(0.93, 0.91, 0.84) * (0.92 + 0.10 * vnoise(q * 0.4));
+	float hole = 1.0 - smoothstep(0.05, 0.10, length(abs(f - 0.5)));
+	fabric *= 1.0 - hole * 0.12;
+	float d1 = abs(f.x - f.y) * 0.7071;
+	float d2 = abs(f.x + f.y - 1.0) * 0.7071;
+	float thread_w = 0.09 + 0.02 * hash21(id + seed);
+	float m1 = 1.0 - smoothstep(thread_w, thread_w + 0.05, d1);
+	float m2 = 1.0 - smoothstep(thread_w, thread_w + 0.05, d2);
+	float stitch = clamp(max(m1, m2), 0.0, 1.0);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	hsv.y = clamp(hsv.y * 1.15 + 0.15, 0.0, 1.0);
+	hsv.z = clamp(0.35 + hsv.z * 0.65, 0.0, 1.0);
+	vec3 thread = hsv2rgb(hsv);
+	thread *= 0.78 + 0.30 * max(m1, m2);
+	vec3 col = mix(fabric, thread, stitch);
+	float th = 0.16 + clamp(edge_threshold, 0.0, 1.0) * 0.44;
+	float line = smoothstep(th, th + 0.1, edge) * clamp(outline, 0.0, 1.8) * 0.6;
+	col = mix(col, thread * 0.40, line * stitch);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Knitted wool: rows of V stitches with soft wool shading.
+vec3 gdp_knit(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	float cell = clamp(hatch_scale * 0.95, 7.0, 30.0);
+	vec2 q = p + vec2(seed * 4.9, seed * 2.3);
+	vec2 g = q / vec2(cell, cell * 0.8);
+	float row = floor(g.y);
+	g.x += mod(row, 2.0) * 0.5;
+	vec2 id = floor(g);
+	vec2 f = fract(g);
+	float d1 = gdp_seg_dist(f, vec2(0.5, 0.28), vec2(0.12, 0.96));
+	float d2 = gdp_seg_dist(f, vec2(0.5, 0.28), vec2(0.88, 0.96));
+	float stitch = 1.0 - smoothstep(0.07, 0.11, min(d1, d2));
+	float shade = 0.68 + 0.36 * smoothstep(0.0, 0.18, min(d1, d2));
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	hsv.y = clamp(hsv.y * 1.15 + 0.20, 0.0, 1.0);
+	hsv.z = clamp(0.35 + hsv.z * 0.65, 0.0, 1.0);
+	vec3 wool = hsv2rgb(hsv) * shade;
+	wool *= 0.92 + 0.10 * hash21(id + seed);
+	vec3 bg = vec3(0.80, 0.76, 0.68) * (0.9 + 0.12 * vnoise(q * 0.5));
+	vec3 col = mix(bg, wool, stitch * 0.98);
+	float th = 0.17 + clamp(edge_threshold, 0.0, 1.0) * 0.44;
+	float line = smoothstep(th, th + 0.1, edge) * clamp(outline, 0.0, 1.8) * 0.45;
+	col = mix(col, wool * 0.35, line * stitch);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Perler beads on a pegboard.
+vec3 gdp_beads(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	float cell = clamp(hatch_scale * 0.68, 6.0, 22.0);
+	vec2 q = p + vec2(seed * 6.7, seed * 2.9);
+	vec2 g = q / cell;
+	vec2 id = floor(g);
+	vec2 f = fract(g) - 0.5;
+	float d = length(f);
+	float bead = 1.0 - smoothstep(0.43, 0.49, d);
+	float hole = 1.0 - smoothstep(0.09, 0.14, d);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	hsv.y = clamp(hsv.y * 1.1 + 0.05, 0.0, 1.0);
+	hsv.z = clamp(0.45 + hsv.z * 0.55 + (hash21(id + seed) - 0.5) * 0.08, 0.08, 1.0);
+	vec3 bead_col = hsv2rgb(hsv);
+	bead_col *= clamp(0.72 + (-f.x - f.y) * 0.55, 0.4, 1.25);
+	bead_col += vec3(0.3) * smoothstep(0.22, 0.30, d) * smoothstep(0.38, 0.30, d) * max(-f.x - f.y, 0.0) * 0.4;
+	vec3 bg = vec3(0.16, 0.15, 0.18) * (0.9 + 0.2 * vnoise(q * 0.5));
+	vec3 col = mix(bg, bead_col, bead);
+	col = mix(col, bg * 0.6, hole);
+	float th = 0.17 + clamp(edge_threshold, 0.0, 1.0) * 0.44;
+	float line = smoothstep(th, th + 0.1, edge) * clamp(outline, 0.0, 1.8) * 0.4;
+	col = mix(col, bead_col * 0.3, line * bead);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Patchwork quilt: printed fabric patches with running-stitch seams.
+vec3 gdp_quilt(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	float cell = clamp(hatch_scale * 1.6, 14.0, 56.0);
+	vec2 q = p + vec2(seed * 8.3, seed * 3.1);
+	vec2 g = q / cell;
+	vec2 id = floor(g);
+	vec2 f = fract(g);
+	float h1 = hash21(id + seed * 3.1);
+	float h2 = hash21(id * 1.7 + seed * 5.3 + 2.0);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	hsv.x = fract(hsv.x + (h1 - 0.5) * 0.10 * rnd);
+	hsv.y = clamp(hsv.y * (0.9 + 0.25 * h2), 0.0, 1.0);
+	hsv.z = clamp((hsv.z - 0.5) * contrast + 0.5 + (h2 - 0.5) * 0.10, 0.10, 0.95);
+	vec3 fabric = hsv2rgb(hsv);
+	float polka = 1.0 - smoothstep(0.10, 0.16, length(fract(f * 5.0) - 0.5));
+	float stripe = smoothstep(0.42, 0.5, abs(fract(f.x * 8.0) - 0.5));
+	fabric = mix(fabric, fabric * 1.25 + 0.05, polka * step(0.5, h1) * 0.25);
+	fabric *= 1.0 - stripe * step(0.5, h2) * 0.12;
+	float seam = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+	float stitch_line = smoothstep(0.045, 0.030, seam);
+	float dash = step(0.45, fract((f.x + f.y) * 14.0));
+	vec3 thread = vec3(0.95, 0.92, 0.82);
+	vec3 col = mix(fabric, vec3(0.16, 0.13, 0.18), smoothstep(0.012, 0.0, seam));
+	col = mix(col, thread, stitch_line * dash * 0.7);
+	col *= 0.85 + 0.15 * smoothstep(0.0, 0.08, seam);
+	float th = 0.17 + clamp(edge_threshold, 0.0, 1.0) * 0.44;
+	float line = smoothstep(th, th + 0.1, edge) * clamp(outline, 0.0, 1.8) * 0.40;
+	col = mix(col, fabric * 0.35, line);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// ASCII terminal: procedural glyphs chosen by tone.
+vec3 gdp_ascii(vec3 base, vec2 p, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	float cell = clamp(hatch_scale * 0.60, 5.0, 18.0);
+	vec2 q = p + vec2(seed * 2.1, seed * 5.7);
+	vec2 g = q / vec2(cell * 0.62, cell);
+	vec2 f = fract(g);
+	float l = luminance(base);
+	l = clamp((l - 0.5) * contrast + 0.5, 0.0, 1.0);
+	int gi = int(clamp(l * 6.0, 0.0, 5.0));
+	float d = length(f - 0.5);
+	float mark = 0.0;
+	if (gi == 0) {
+		mark = 1.0 - smoothstep(0.06, 0.12, d);
+	} else if (gi == 1) {
+		mark = max(1.0 - smoothstep(0.05, 0.10, length(f - vec2(0.5, 0.32))), 1.0 - smoothstep(0.05, 0.10, length(f - vec2(0.5, 0.68))));
+	} else if (gi == 2) {
+		mark = max(1.0 - smoothstep(0.05, 0.09, abs(f.x - 0.5)), 1.0 - smoothstep(0.05, 0.09, abs(f.y - 0.5)));
+	} else if (gi == 3) {
+		mark = max(1.0 - smoothstep(0.04, 0.08, abs(f.x - f.y)), 1.0 - smoothstep(0.04, 0.08, abs(f.x + f.y - 1.0)));
+	} else if (gi == 4) {
+		mark = max(max(1.0 - smoothstep(0.04, 0.08, abs(f.x - 0.33)), 1.0 - smoothstep(0.04, 0.08, abs(f.x - 0.66))), max(1.0 - smoothstep(0.04, 0.08, abs(f.y - 0.33)), 1.0 - smoothstep(0.04, 0.08, abs(f.y - 0.66))));
+	} else {
+		mark = 1.0 - smoothstep(0.28, 0.38, d);
+	}
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	hsv.x = mix(0.33, hsv.x, 0.25);
+	hsv.y = 0.85;
+	hsv.z = 1.0;
+	vec3 glyph = hsv2rgb(hsv);
+	vec3 bg = vec3(0.015, 0.03, 0.02) * (1.0 + 0.4 * vnoise(q * 0.3));
+	vec3 col = mix(bg, glyph, mark * 0.92);
+	vec2 gf = abs(f - 0.5);
+	float grid = smoothstep(0.48, 0.5, max(gf.x, gf.y));
+	col += glyph * grid * 0.05;
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Jigsaw puzzle: wavy piece edges, bevels and per-piece shade jitter.
+vec3 gdp_jigsaw(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	float cell = clamp(hatch_scale * 1.90, 16.0, 64.0);
+	vec2 q = p + vec2(seed * 4.3, seed * 7.9);
+	vec2 g = q / cell;
+	vec2 id = floor(g);
+	vec2 f = fract(g);
+	vec2 w = vec2(sin(f.y * 6.2831853 + id.y * 2.1), sin(f.x * 6.2831853 + id.x * 3.7)) * (0.06 + 0.05 * rnd);
+	vec2 fw = f + w;
+	float border = min(min(fw.x, 1.0 - fw.x), min(fw.y, 1.0 - fw.y));
+	float seam = smoothstep(0.045, 0.014, border);
+	float bevel = smoothstep(0.100, 0.014, border);
+	float h = hash21(id + seed * 2.3);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	hsv.z = clamp((hsv.z - 0.5) * contrast + 0.5 + (h - 0.5) * 0.10, 0.06, 1.0);
+	vec3 piece = hsv2rgb(hsv);
+	piece *= 0.86 + 0.24 * smoothstep(0.0, 0.12, border);
+	vec3 col = mix(piece, vec3(0.10, 0.09, 0.12), seam);
+	col += vec3(0.14) * bevel * (1.0 - seam) * 0.45;
+	float th = 0.16 + clamp(edge_threshold, 0.0, 1.0) * 0.44;
+	float line = smoothstep(th, th + 0.1, edge) * clamp(outline, 0.0, 1.8) * 0.35;
+	col = mix(col, piece * 0.4, line);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Toy bricks: 2x1 plastic bricks with studs and seams.
+vec3 gdp_lego(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	float cell = clamp(hatch_scale * 0.85, 8.0, 30.0);
+	vec2 q = p + vec2(seed * 3.1, seed * 6.7);
+	vec2 g = vec2(q.x / (cell * 2.0), q.y / cell);
+	g.x += mod(floor(g.y), 2.0) * 0.5;
+	vec2 id = floor(g);
+	vec2 f = fract(g);
+	float seam = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+	float face = smoothstep(0.0, 0.03, seam);
+	float sd = length((f - vec2(0.5, 0.48)) * vec2(1.0, 1.0));
+	float stud = 1.0 - smoothstep(0.22, 0.28, sd);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	hsv.y = clamp(0.75 + hsv.y * 0.25, 0.0, 1.0);
+	hsv.z = clamp(0.55 + hsv.z * 0.35, 0.0, 1.0);
+	vec3 plastic = hsv2rgb(hsv);
+	float lit = clamp((-f.x - f.y + 1.0) * 0.5 + 0.5, 0.0, 1.0);
+	plastic *= 0.82 + 0.28 * lit;
+	plastic += vec3(0.25) * smoothstep(0.30, 0.24, sd) * smoothstep(0.10, 0.22, sd) * 0.5;
+	vec3 col = mix(vec3(0.10, 0.09, 0.12), plastic, face);
+	col = mix(col, plastic * 1.05, stud * face * 0.25);
+	float th = 0.16 + clamp(edge_threshold, 0.0, 1.0) * 0.44;
+	float line = smoothstep(th, th + 0.1, edge) * clamp(outline, 0.0, 1.8) * 0.35;
+	col = mix(col, plastic * 0.35, line);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Military camouflage: layered organic blobs.
+vec3 gdp_camo(vec3 base, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 6.1, seed * 1.9);
+	float n1 = fbm2(q * (0.020 + 0.006 * rnd) + seed);
+	float n2 = fbm2(q * 0.050 + seed * 2.0 + 7.0);
+	float m = n1 * 0.65 + n2 * 0.35;
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	vec3 c1 = vec3(0.20, 0.23, 0.13);
+	vec3 c2 = vec3(0.31, 0.35, 0.18);
+	vec3 c3 = vec3(0.44, 0.38, 0.24);
+	vec3 c4 = vec3(0.10, 0.10, 0.08);
+	vec3 col = mix(c1, c2, smoothstep(0.34, 0.44, m));
+	col = mix(col, c3, smoothstep(0.48, 0.56, m));
+	col = mix(col, c4, smoothstep(0.60, 0.68, m));
+	col = mix(col, hsv2rgb(vec3(hsv.x, 0.25, 0.30)), 0.18);
+	col *= 0.92 + 0.12 * vnoise(q * 0.8);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Tie-dye: rainbow swirl with white resist streaks on fabric.
+vec3 gdp_tiedye(vec3 base, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 c = vec2(260.0 + seed * 37.0, 220.0 + seed * 13.0);
+	vec2 d = p - c;
+	float r = length(d);
+	float a = atan(d.y, d.x);
+	float swirl = r * 0.045 + a * 1.35 + fbm2(d * 0.015 + seed) * 3.2;
+	vec3 huebase = rgb2hsv(clamp(base, 0.0, 1.0));
+	float h = fract(swirl * 0.16 + huebase.x + seed * 0.05);
+	vec3 col = hsv2rgb(vec3(h, clamp(0.55 + 0.30 * rnd, 0.0, 0.95), 0.92));
+	float streak = smoothstep(0.32, 0.0, abs(fract(swirl * 0.5) - 0.5));
+	col = mix(col, vec3(0.97, 0.95, 0.90), streak * 0.35);
+	col *= 0.90 + 0.14 * vnoise(p * vec2(0.45, 0.25));
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Holographic foil: iridescent metallic bands and sparkle.
+vec3 gdp_holographic(vec3 base, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 4.7, seed * 2.3);
+	float v = fbm2(q * 0.020 + seed) * 1.3 + q.x * 0.0011 + q.y * 0.0017;
+	float hue = fract(v + seed * 0.03);
+	float shiny = 0.5 + 0.5 * sin(v * 26.0);
+	vec3 foil = hsv2rgb(vec3(hue, 0.55 + 0.25 * rnd, 0.65 + 0.35 * shiny));
+	foil += vec3(0.18) * pow(shiny, 5.0);
+	vec3 col = mix(foil, base, 0.22);
+	float sp = smoothstep(0.985, 1.0, hash21(floor(q * 0.8) + seed));
+	col += sp * 0.6;
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Marble: soft stone with warped veins and fine cracks.
+vec3 gdp_marble(vec3 base, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 3.3, seed * 8.1);
+	float t = fbm2(q * 0.010 + seed);
+	float vein = abs(sin(q.x * 0.018 + q.y * 0.012 + t * 8.0));
+	vein = pow(1.0 - vein, 3.0);
+	float fine = abs(sin(q.x * 0.06 - q.y * 0.04 + fbm2(q * 0.04) * 5.0));
+	fine = pow(1.0 - fine, 12.0);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	vec3 stone = hsv2rgb(vec3(hsv.x, hsv.y * 0.18, 0.95));
+	vec3 col = stone;
+	col = mix(col, vec3(0.26, 0.24, 0.26), pow(vein, 0.7) * 0.85);
+	col = mix(col, vec3(0.15, 0.14, 0.16), fine * 0.55);
+	col = mix(col, vec3(0.55, 0.47, 0.34), smoothstep(0.4, 0.9, fbm2(q * 0.008 + 3.0)) * 0.25);
+	col *= 0.86 + 0.22 * fbm2(q * 0.02 + 9.0);
+	col *= 0.94 + 0.10 * vnoise(q * 0.5);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Wood grain: warped growth rings, fibers and knots.
+vec3 gdp_woodgrain(vec3 base, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 5.1, seed * 2.7);
+	float warp = fbm2(q * vec2(0.006, 0.020) + seed);
+	float rings = sin((q.y * 0.06 + warp * 14.0) + fbm2(q * 0.03) * 3.0);
+	float grain = 0.5 + 0.5 * rings;
+	float fiber = vnoise(vec2(q.x * 0.45, q.y * 0.03) + seed);
+	float knot = fbm2(q * 0.012 + 4.0);
+	vec3 wood_light = vec3(0.72, 0.52, 0.30);
+	vec3 wood_dark = vec3(0.36, 0.22, 0.11);
+	vec3 col = mix(wood_dark, wood_light, smoothstep(0.2, 0.8, grain * 0.6 + fiber * 0.4));
+	float kn = smoothstep(0.62, 0.80, knot);
+	col = mix(col, wood_dark * 0.8, kn * 0.6);
+	col = mix(col, base, 0.18);
+	col *= 0.90 + 0.14 * vnoise(q * 0.6);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Rusted metal: brushed steel eaten by orange corrosion.
+vec3 gdp_rust(vec3 base, float edge, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 2.9, seed * 6.1);
+	float metal_l = luminance(base);
+	vec3 metal = mix(vec3(0.42, 0.43, 0.46), vec3(0.72, 0.73, 0.76), metal_l);
+	metal *= 0.92 + 0.12 * vnoise(vec2(q.x * 0.06, q.y * 0.7));
+	float patch = fbm2(q * 0.020 + seed) + (vnoise(q * 0.15) - 0.5) * 0.22;
+	float rust = smoothstep(0.46, 0.60, patch);
+	vec3 rust_col = mix(vec3(0.45, 0.18, 0.06), vec3(0.80, 0.42, 0.14), vnoise(q * 0.10 + 3.0));
+	rust_col *= 0.75 + 0.4 * fbm2(q * 0.09 + 7.0);
+	float pits = smoothstep(0.72, 0.80, vnoise(q * 0.65));
+	rust_col *= 1.0 - pits * 0.35;
+	vec3 col = mix(metal, rust_col, rust);
+	col *= 0.85 + 0.2 * fbm2(q * 0.03 + 1.0);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Photocopy: gritty high-contrast toner on copy paper.
+vec3 gdp_photocopy(vec3 base, float edge, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 4.1, seed * 7.3);
+	float l = luminance(base);
+	l = clamp((l - 0.5) * (contrast * 1.4) + 0.5, 0.0, 1.0);
+	float grain = vnoise(q * 0.9);
+	float toner = smoothstep(0.35, 0.60, (1.0 - l) + (grain - 0.5) * (0.35 + 0.3 * rnd));
+	float speck = smoothstep(0.90, 0.99, vnoise(q * 0.6 + 3.0)) * 0.5;
+	toner = clamp(toner + speck, 0.0, 1.0);
+	float streak = smoothstep(0.55, 0.0, abs(fract(q.x * 0.002 + seed) - 0.5)) * 0.10;
+	vec3 paper = vec3(0.95, 0.95, 0.92) * (0.97 + 0.05 * vnoise(q * 0.5));
+	vec3 ink = vec3(0.06, 0.06, 0.07) * (0.8 + 0.3 * grain);
+	vec3 col = mix(paper, ink, toner);
+	col = mix(col, vec3(0.35), streak * (1.0 - toner));
+	col *= 0.96 + 0.06 * sin(q.y * 0.03 + seed);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Dot matrix printer: ink dots on tractor-feed paper.
+vec3 gdp_dotmatrix(vec3 base, vec2 p, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	float cell = clamp(hatch_scale * 0.42, 4.0, 12.0);
+	vec2 q = p + vec2(seed * 3.7, seed * 6.3);
+	vec2 g = q / cell;
+	vec2 f = fract(g) - 0.5;
+	float l = luminance(base);
+	l = clamp((l - 0.5) * contrast + 0.5, 0.0, 1.0);
+	float rad = 0.13 + (1.0 - l) * 0.38;
+	float dotm = 1.0 - smoothstep(rad - 0.08, rad + 0.05, length(f));
+	vec3 paper = vec3(0.94, 0.93, 0.88) * (0.96 + 0.06 * fbm2(q * 0.05));
+	float stripe = step(0.97, fract(q.x * 0.02 + 0.5)) * 0.2;
+	paper *= 1.0 - stripe;
+	vec3 ink = vec3(0.07, 0.06, 0.09);
+	vec3 col = mix(paper, ink, dotm);
+	col = mix(col, paper * 0.9, smoothstep(0.06, 0.0, abs(length(f) - rad - 0.10)) * 0.15);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Etching / engraving: curved burin lines cross-hatched in the shadows.
+vec3 gdp_etching(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 5.9, seed * 1.7);
+	float l = luminance(base);
+	l = clamp((l - 0.5) * contrast + 0.5, 0.0, 1.0);
+	float dark = 1.0 - l;
+	float k = max(hatch_scale, 6.0) / 16.0;
+	vec2 s = q / k;
+	float warp = fbm2(s * 0.03 + seed) * 5.0;
+	float lines1 = abs(sin((s.x * 0.65 + s.y * 0.35 + warp) * 1.6));
+	float lines2 = abs(sin((s.x * -0.35 + s.y * 0.65 + warp * 1.3 + 2.0) * 1.6));
+	float hatch = smoothstep(0.35, 0.75, lines1) * smoothstep(0.20, 0.65, dark);
+	hatch = max(hatch, smoothstep(0.35, 0.75, lines2) * smoothstep(0.55, 0.90, dark));
+	float ink = clamp(hatch * 0.9 + smoothstep(0.55, 0.95, dark) * 0.35, 0.0, 1.0);
+	float th = 0.15 + clamp(edge_threshold, 0.0, 1.0) * 0.46;
+	float line = smoothstep(th, th + 0.10, edge) * clamp(outline, 0.0, 1.8) * 0.95;
+	ink = clamp(max(ink, line), 0.0, 1.0);
+	vec3 paper = vec3(0.94, 0.92, 0.86) * (0.95 + 0.08 * fbm2(q * 0.05));
+	vec3 ink_col = vec3(0.09, 0.08, 0.09);
+	vec3 col = mix(paper, ink_col, ink);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Claymation: matte plasticine with fingerprints and soft rim light.
+vec3 gdp_clay(vec3 base, float edge, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 4.3, seed * 8.7);
+	vec3 c = clamp((base - 0.5) * contrast + 0.5, 0.0, 1.0);
+	vec3 hsv = rgb2hsv(c);
+	hsv.y = clamp(hsv.y * 1.05, 0.0, 1.0);
+	hsv.z = clamp(0.30 + hsv.z * 0.62, 0.0, 0.95);
+	c = hsv2rgb(hsv);
+	vec2 fc = q - vec2(180.0 + seed * 20.0, 150.0 + seed * 7.0);
+	float fr = length(fc);
+	float fa = atan(fc.y, fc.x);
+	float print = abs(sin(fr * 0.10 + fa * 2.0 + fbm2(q * 0.02) * 3.0));
+	print = smoothstep(0.82, 0.98, print);
+	c *= 1.0 - print * 0.16 * (0.5 + rnd);
+	c = mix(c, floor(c * 6.0 + 0.5) / 6.0, 0.45);
+	c *= 0.86 + 0.20 * fbm2(q * 0.06 + 3.0);
+	c *= 1.0 - smoothstep(0.15, 0.65, edge) * 0.22;
+	c += vec3(0.10, 0.08, 0.05) * smoothstep(0.45, 0.85, edge) * 0.45;
+	if (mono > 0.5) c = vec3(luminance(c));
+	return clamp(c, 0.0, 1.0);
+}
+
+// Felt: fuzzy wool fibers and lint.
+vec3 gdp_felt(vec3 base, float edge, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 6.7, seed * 3.9);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	hsv.y = clamp(hsv.y * 1.05 + 0.04, 0.0, 1.0);
+	hsv.z = clamp((hsv.z - 0.5) * contrast + 0.5, 0.0, 1.0);
+	vec3 wool = hsv2rgb(hsv);
+	float f1 = vnoise(vec2(q.x * 0.90, q.y * 0.16) + seed);
+	float f2 = vnoise(vec2(q.x * 0.16 + 5.0, q.y * 0.90 + seed));
+	float fuzz = f1 * 0.5 + f2 * 0.5;
+	wool *= 0.74 + 0.44 * fuzz;
+	wool = mix(wool, wool * 0.75 + vec3(0.06), smoothstep(0.55, 0.85, fuzz) * 0.4);
+	float lint = smoothstep(0.94, 1.0, vnoise(q * 0.9 + 3.0));
+	wool = mix(wool, vec3(0.95, 0.93, 0.88), lint * 0.35);
+	wool *= 1.0 - smoothstep(0.2, 0.8, edge) * 0.10;
+	if (mono > 0.5) wool = vec3(luminance(wool));
+	return clamp(wool, 0.0, 1.0);
+}
+
+// Paper cutout: stacked torn-paper layers.
+vec3 gdp_papercut(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 5.3, seed * 2.1);
+	float l = luminance(base);
+	l = clamp((l - 0.5) * contrast + 0.5, 0.0, 1.0);
+	float torn = (vnoise(q * 0.15 + seed) - 0.5) * 0.10;
+	float t = l + torn;
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	float layer = t > 0.70 ? 3.0 : (t > 0.45 ? 2.0 : (t > 0.22 ? 1.0 : 0.0));
+	vec3 c0 = hsv2rgb(vec3(hsv.x, hsv.y * 0.7, 0.16));
+	vec3 c1 = hsv2rgb(vec3(hsv.x, hsv.y * 0.6, 0.32));
+	vec3 c2 = hsv2rgb(vec3(hsv.x, hsv.y * 0.5, 0.55));
+	vec3 c3 = hsv2rgb(vec3(hsv.x, hsv.y * 0.35, 0.85));
+	vec3 col = layer < 0.5 ? c0 : (layer < 1.5 ? c1 : (layer < 2.5 ? c2 : c3));
+	col *= 0.92 + 0.10 * fbm2(q * 0.08);
+	float cut = smoothstep(0.40, 0.46, abs(fract(t * 8.0) - 0.5));
+	col *= 1.0 - cut * 0.06;
+	float th = 0.16 + clamp(edge_threshold, 0.0, 1.0) * 0.44;
+	float line = smoothstep(th, th + 0.10, edge) * clamp(outline, 0.0, 1.8) * 0.5;
+	col = mix(col, col * 0.45, line);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Low poly: flat triangular facets with per-facet shade and edges.
+vec3 gdp_lowpoly(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	float cell = clamp(hatch_scale * 2.20, 18.0, 72.0);
+	vec2 q = p + vec2(seed * 3.3, seed * 7.7);
+	vec2 g = q / cell;
+	vec2 id = floor(g);
+	vec2 f = fract(g);
+	bool upper = f.x + f.y > 1.0;
+	vec2 tri = upper ? vec2(1.0 - f.x, 1.0 - f.y) : f;
+	vec2 tid = id + (upper ? vec2(3.1, 7.7) : vec2(0.0));
+	float h = hash21(tid + seed * 2.1);
+	float h2 = hash21(tid * 1.7 + seed + 4.0);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	hsv.z = clamp((hsv.z - 0.5) * contrast + 0.5 + (h - 0.5) * 0.30, 0.05, 1.0);
+	hsv.x = fract(hsv.x + (h2 - 0.5) * 0.04 * rnd);
+	vec3 facet = hsv2rgb(hsv);
+	facet *= 0.78 + 0.40 * h;
+	float e = min(min(tri.x, 1.0 - tri.x), min(tri.y, 1.0 - tri.y));
+	float border = smoothstep(0.03, 0.008, min(e, abs(tri.x - tri.y) * 0.7071));
+	vec3 col = mix(facet, facet * 0.55, border * 0.7);
+	float th = 0.16 + clamp(edge_threshold, 0.0, 1.0) * 0.44;
+	float line = smoothstep(th, th + 0.1, edge) * clamp(outline, 0.0, 1.8) * 0.4;
+	col = mix(col, facet * 0.35, line);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// De Stijl: Mondrian rectangles with thick black lines.
+vec3 gdp_mondrian(vec3 base, vec2 p, float hatch_scale, float rnd, float seed, float mono) {
+	float cell = clamp(hatch_scale * 2.2, 20.0, 72.0);
+	vec2 q = p + vec2(seed * 7.1, seed * 3.7);
+	vec2 g = q / cell;
+	vec2 id = floor(g);
+	vec2 f = fract(g);
+	float h = hash21(id + seed * 3.3);
+	float divx = step(0.55, fract(h * 5.3)) * step(0.5, f.x);
+	float divy = step(0.55, fract(h * 9.1)) * step(0.5, f.y);
+	vec2 sid = id + vec2(divx, divy * 2.0) * 3.0;
+	float s = hash21(sid + seed * 1.7);
+	vec3 col = vec3(0.95, 0.94, 0.90);
+	if (s > 0.78) col = vec3(0.78, 0.12, 0.10);
+	else if (s > 0.62) col = vec3(0.98, 0.80, 0.10);
+	else if (s > 0.48) col = vec3(0.10, 0.20, 0.55);
+	else if (s > 0.34) col = vec3(0.07, 0.07, 0.08);
+	float bw = 0.035;
+	float border = max(smoothstep(0.5 - bw, 0.5 - bw * 0.4, abs(f.x - 0.5)), smoothstep(0.5 - bw, 0.5 - bw * 0.4, abs(f.y - 0.5)));
+	col = mix(col, vec3(0.05, 0.05, 0.06), border);
+	col *= 0.95 + 0.06 * vnoise(q * 0.4);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Die-cut sticker: vivid color, white border and gloss.
+vec3 gdp_sticker(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 5.7, seed * 2.3);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	hsv.y = clamp(hsv.y * 1.25 + 0.08, 0.0, 1.0);
+	hsv.z = clamp((hsv.z - 0.5) * contrast + 0.52, 0.0, 1.0);
+	vec3 col = hsv2rgb(hsv);
+	float border = smoothstep(0.14, 0.30, edge) * (1.0 - smoothstep(0.60, 0.90, edge));
+	col = mix(col, vec3(0.99, 0.98, 0.95), border * 0.95);
+	col = mix(col, col * 0.45, smoothstep(0.60, 0.95, edge) * 0.35);
+	vec2 gl = fract(q / 90.0) - 0.5;
+	float gloss = smoothstep(0.5, 0.0, abs(gl.x + gl.y)) * 0.10;
+	col += gloss;
+	col *= 1.0 - smoothstep(0.5, 0.9, edge) * 0.10;
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Spray paint: graffiti overspray, speckle and drips on a wall.
+vec3 gdp_spray(vec3 base, float edge, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 4.1, seed * 7.3);
+	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
+	hsv.y = clamp(hsv.y * 1.2 + 0.05, 0.0, 1.0);
+	hsv.z = clamp((hsv.z - 0.5) * contrast + 0.5, 0.0, 1.0);
+	vec3 col = hsv2rgb(hsv);
+	float sp = vnoise(q * 1.15 + seed);
+	col = mix(col, col * 0.40, smoothstep(0.52, 0.78, sp) * 0.5);
+	float dots = smoothstep(0.72, 0.95, hash21(floor(q * 1.6) + seed));
+	col = mix(col, col * 1.3 + 0.06, dots * 0.45);
+	float mist = smoothstep(0.45, 0.0, abs(vnoise(q * 0.35 + 9.0) - 0.5));
+	col += vec3(0.05) * mist;
+	col = mix(col, vec3(0.08), smoothstep(0.86, 0.96, sp) * 0.30);
+	float drip = smoothstep(0.75, 0.95, vnoise(vec2(q.x * 0.10, q.y * 0.008 + seed)));
+	col = mix(col, col * 0.6, drip * 0.35);
+	col *= 0.90 + 0.14 * vnoise(q * 0.25);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Datamosh glitch: blocky band corruption, channel swaps and noise squares.
+vec3 gdp_glitch(vec3 base, float edge, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 3.1, seed * 6.7);
+	float block_h = 8.0 + floor(hash21(vec2(seed, 1.0)) * 24.0);
+	float block_y = floor(q.y / block_h);
+	float r = hash21(vec2(block_y, seed + 2.0));
+	vec3 col = base;
+	if (r > 0.82) {
+		col = 1.0 - col;
+	} else if (r > 0.66) {
+		col = col.gbr;
+	} else if (r > 0.52) {
+		vec3 hsv = rgb2hsv(col);
+		hsv.x = fract(hsv.x + 0.5);
+		col = hsv2rgb(hsv);
+	}
+	float off = (hash21(vec2(block_y * 1.7, seed)) - 0.5) * 0.25 * rnd;
+	col.r = clamp(col.r + off, 0.0, 1.0);
+	col.b = clamp(col.b - off, 0.0, 1.0);
+	vec2 blk = floor(q / 16.0);
+	float n = hash21(blk + seed);
+	if (n > 0.93) col = mix(col, vec3(0.9, 0.1, 0.55), 0.5);
+	else if (n > 0.88) col = mix(col, vec3(0.1, 0.9, 0.9), 0.4);
+	col += (hash21(q) - 0.5) * 0.08;
+	col *= 0.92 + 0.10 * sin(q.y * 0.5);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
+// Punch card: manila card with data holes punched from the picture.
+vec3 gdp_punchcard(vec3 base, vec2 p, float contrast, float rnd, float seed, float mono) {
+	vec2 q = p + vec2(seed * 2.7, seed * 5.1);
+	float cell_w = 7.0;
+	float cell_h = 11.0;
+	vec2 g = vec2(q.x / cell_w, q.y / cell_h);
+	vec2 id = floor(g);
+	vec2 f = fract(g);
+	float l = luminance(base);
+	l = clamp((l - 0.5) * contrast + 0.5, 0.0, 1.0);
+	float hole = step(l, 0.48 + (hash21(id + seed) - 0.5) * 0.10);
+	vec2 hf = abs(f - 0.5);
+	float hr = length(hf * vec2(1.0, 0.8));
+	float hole_mask = (1.0 - smoothstep(0.24, 0.32, hr)) * hole;
+	hole_mask *= 0.82 + 0.18 * smoothstep(0.08, 0.24, hr);
+	vec3 card = vec3(0.93, 0.86, 0.66) * (0.94 + 0.10 * vnoise(q * 0.4));
+	float print_row = step(0.85, fract(g.y * 0.5)) * step(0.5, fract(g.x * 0.25)) * 0.06;
+	card -= print_row;
+	vec3 hole_col = vec3(0.05, 0.035, 0.02);
+	vec3 col = mix(card, hole_col, hole_mask);
+	float border = step(0.965, fract(q.x / 480.0)) + step(0.965, fract(q.y / 270.0));
+	col = mix(col, vec3(0.35, 0.28, 0.20), clamp(border, 0.0, 1.0) * 0.4);
+	if (mono > 0.5) col = vec3(luminance(col));
+	return clamp(col, 0.0, 1.0);
+}
+
 // Unified dispatch for every drawn/print style used by all three shaders.
 vec3 gdp_drawn_style(int mode, vec3 base, float edge, vec2 p,
 	float outline, float hatch, float hatch_scale, float edge_threshold,
@@ -814,7 +1606,73 @@ vec3 gdp_drawn_style(int mode, vec3 base, float edge, vec2 p,
 		return gdp_blueprint(base, edge, p, outline, edge_threshold, rnd, seed, mono);
 	} else if (mode == 10) {
 		return gdp_risograph(base, p, contrast, rnd, seed, mono);
-	} else {
+	} else if (mode == 11) {
 		return gdp_stained(base, edge, p, outline, edge_threshold, hatch_scale, rnd, seed, mono);
+	} else if (mode == 12) {
+		return gdp_halftone(base, edge, p, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
+	} else if (mode == 13) {
+		return gdp_vhs(base, edge, p, contrast, rnd, seed, mono);
+	} else if (mode == 14) {
+		return gdp_thermal(base, edge, p, contrast, rnd, seed, mono);
+	} else if (mode == 15) {
+		return gdp_nightvision(base, edge, p, contrast, rnd, seed, mono);
+	} else if (mode == 16) {
+		return gdp_gameboy(base, p, contrast, rnd, seed, mono);
+	} else if (mode == 17) {
+		return gdp_sepia(base, edge, p, contrast, rnd, seed, mono);
+	} else if (mode == 18) {
+		return gdp_neon(base, edge, p, contrast, rnd, seed, mono);
+	} else if (mode == 19) {
+		return gdp_popart(base, p, bands, rnd, seed, mono);
+	} else if (mode == 20) {
+		return gdp_crossstitch(base, edge, p, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
+	} else if (mode == 21) {
+		return gdp_knit(base, edge, p, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
+	} else if (mode == 22) {
+		return gdp_beads(base, edge, p, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
+	} else if (mode == 23) {
+		return gdp_quilt(base, edge, p, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
+	} else if (mode == 24) {
+		return gdp_ascii(base, p, hatch_scale, contrast, rnd, seed, mono);
+	} else if (mode == 25) {
+		return gdp_jigsaw(base, edge, p, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
+	} else if (mode == 26) {
+		return gdp_lego(base, edge, p, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
+	} else if (mode == 27) {
+		return gdp_camo(base, p, contrast, rnd, seed, mono);
+	} else if (mode == 28) {
+		return gdp_tiedye(base, p, contrast, rnd, seed, mono);
+	} else if (mode == 29) {
+		return gdp_holographic(base, p, contrast, rnd, seed, mono);
+	} else if (mode == 30) {
+		return gdp_marble(base, p, contrast, rnd, seed, mono);
+	} else if (mode == 31) {
+		return gdp_woodgrain(base, p, contrast, rnd, seed, mono);
+	} else if (mode == 32) {
+		return gdp_rust(base, edge, p, contrast, rnd, seed, mono);
+	} else if (mode == 33) {
+		return gdp_photocopy(base, edge, p, contrast, rnd, seed, mono);
+	} else if (mode == 34) {
+		return gdp_dotmatrix(base, p, hatch_scale, contrast, rnd, seed, mono);
+	} else if (mode == 35) {
+		return gdp_etching(base, edge, p, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
+	} else if (mode == 36) {
+		return gdp_clay(base, edge, p, contrast, rnd, seed, mono);
+	} else if (mode == 37) {
+		return gdp_felt(base, edge, p, contrast, rnd, seed, mono);
+	} else if (mode == 38) {
+		return gdp_papercut(base, edge, p, outline, edge_threshold, contrast, rnd, seed, mono);
+	} else if (mode == 39) {
+		return gdp_lowpoly(base, edge, p, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
+	} else if (mode == 40) {
+		return gdp_mondrian(base, p, hatch_scale, rnd, seed, mono);
+	} else if (mode == 41) {
+		return gdp_sticker(base, edge, p, outline, edge_threshold, contrast, rnd, seed, mono);
+	} else if (mode == 42) {
+		return gdp_spray(base, edge, p, contrast, rnd, seed, mono);
+	} else if (mode == 43) {
+		return gdp_glitch(base, edge, p, contrast, rnd, seed, mono);
+	} else {
+		return gdp_punchcard(base, p, contrast, rnd, seed, mono);
 	}
 }

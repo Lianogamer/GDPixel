@@ -39,9 +39,9 @@ uniform int palette_mode : hint_range(0, 1) = 0;
 uniform bool drawn_enabled = false;
 // Overall drawn effect strength.
 uniform float drawn_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
-// Style: 0 Sketch, 1 Ink, 2 Comic, 3 Woodcut, 4 Chalk, 5 Mosaic, 6 Glass,
-// 7 Pointillism, 8 Crayon, 9 Blueprint, 10 Risograph, 11 Stained Glass.
-uniform int drawn_mode : hint_range(0, 11) = 0;
+// Style index (see GDShader / GDPixelDrawn): 0 Sketch, 1 Ink, 2 Comic,
+// 3 Woodcut ... 44 Punch Card.
+uniform int drawn_mode : hint_range(0, 44) = 0;
 // Dark edge/outline intensity.
 uniform float drawn_outline : hint_range(0.0, 4.0, 0.01) = 1.2;
 // Hatching/shading line intensity.

@@ -251,7 +251,7 @@ func _apply_viewport_settings() -> void:
 @export_group("Drawn Filter")
 @export var drawn_enabled: bool = false:
 	set(v): drawn_enabled = v; _apply_post_process()
-@export_enum("Sketch", "Ink", "Comic", "Woodcut", "Chalk", "Mosaic", "Glass", "Pointillism", "Crayon", "Blueprint", "Risograph", "Stained") var drawn_mode: int = 0:
+@export_enum("Sketch", "Ink", "Comic", "Woodcut", "Chalk", "Mosaic", "Glass", "Pointillism", "Crayon", "Blueprint", "Risograph", "Stained Glass", "Halftone", "VHS", "Thermal", "Night Vision", "Game Boy", "Sepia", "Neon", "Pop Art", "Cross-stitch", "Knit", "Beads", "Quilt", "ASCII", "Jigsaw", "Lego", "Camo", "Tie-Dye", "Holographic", "Marble", "Wood Grain", "Rust", "Photocopy", "Dot Matrix", "Etching", "Clay", "Felt", "Paper Cutout", "Low Poly", "Mondrian", "Sticker", "Spray", "Glitch", "Punch Card") var drawn_mode: int = 0:
 	set(v): drawn_mode = v; _sync_post_process()
 @export_range(0.0, 2.0, 0.01) var drawn_strength: float = 1.0:
 	set(v): drawn_strength = v; _sync_post_process()
