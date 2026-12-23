@@ -7,7 +7,7 @@ extends ColorRect
 const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_screen.gdshader")
 
 @export_group("Drawn")
-@export_enum("Sketch", "Ink", "Comic") var style: int = 0:
+@export_enum("Sketch", "Ink", "Comic", "Woodcut", "Chalk", "Mosaic", "Glass", "Pointillism", "Crayon", "Blueprint", "Risograph", "Stained") var style: int = 0:
 	set(v): style = v; _sync()
 @export_range(0.0, 2.0, 0.01) var strength: float = 1.0:
 	set(v): strength = v; _sync()
@@ -33,6 +33,10 @@ const SHADER_SCREEN: Shader = preload("res://addons/gdpixel/shaders/pixelate_scr
 	set(v): detail = v; _sync()
 @export_range(0.0, 3.0, 0.01) var drawn_contrast: float = 1.0:
 	set(v): drawn_contrast = v; _sync()
+@export_range(0.0, 1.0, 0.01) var randomness: float = 0.45:
+	set(v): randomness = v; _sync()
+@export_range(0.0, 999.0, 1.0) var random_seed: float = 0.0:
+	set(v): random_seed = v; _sync()
 
 @export_group("Optional Pixelation")
 @export_range(1.0, 128.0, 1.0) var pixel_size: float = 1.0:
@@ -91,3 +95,5 @@ func _sync() -> void:
 	sm.set_shader_parameter("drawn_mono", mono)
 	sm.set_shader_parameter("drawn_detail", detail)
 	sm.set_shader_parameter("drawn_contrast", drawn_contrast)
+	sm.set_shader_parameter("drawn_random", randomness)
+	sm.set_shader_parameter("drawn_seed", random_seed)

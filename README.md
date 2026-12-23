@@ -17,12 +17,12 @@ Einfacher Godot-4-Pixelator für **alles**:
 
 ## Einfache Filter-Nodes (drag & drop)
 
-- **`GDPixelDrawn`** – Handgezeichneter Look (Screen oder Bereich). `style` = Sketch (Bleistiftzeichnung auf Papier), Ink (Tusche mit Aquarell-Wash), Comic (Cel-Shading, leuchtende Farben, kr?ftige Konturen).
-- **`GDPixelNewspaper`** – Zeitungs-Halftone-Look (Rasterpunkte, Papierstruktur, Druckerschw?rze).
-- **`GDPixelWatercolor`** – Gemälde auf Leinwand (Aquarell-/?l-Look: sichtbare Pinselstriche, Pigmentkanten, Impasto-Relief, Canvas-Gewebe).
+- **`GDPixelDrawn`** – Handgezeichneter / Druck-Look (Screen oder Bereich). `style` = Sketch (Bleistiftzeichnung), Ink (Tusche mit Aquarell-Wash), Comic (Cel-Shading, kräftige Farben und Konturen), Woodcut (Holzschnitt/Linoldruck), Chalk (Kreide auf Tafel), Mosaic (Mosaik-Fliesen), Glass (geriffeltes Glas), Pointillism (Punktmalerei), Crayon (Wachsmalstifte), Blueprint (Blaupause), Risograph (Spot-Ink-Druck), Stained (Buntglas). `randomness` + `random_seed` steuern die Zufallsvariation.
+- **`GDPixelNewspaper`** – Zeitungs-Halftone-Look (Rasterpunkte, Papierstruktur, Druckerschwärze).
+- **`GDPixelWatercolor`** – Gemälde auf Leinwand (Öl-/Aquarell-Look: sichtbare Pinselstriche, Pigmentkanten, Impasto-Relief, Canvas-Gewebe).
 - **`GDPixelCRT`** – CRT/VFX (Chromatic Aberration, Vignette, Noise, Scanlines).
 
-Alle als Overlay-Node: einfach in die Szene ziehen (`full_screen` an/aus f?r Screen oder Bereich).
+Alle als Overlay-Node: einfach in die Szene ziehen (`full_screen` an/aus für Screen oder Bereich).
 
 ## Schnellstart (einfachste Nutzung)
 **Tipp (am universellsten):** Einen `GDPixel`-Node in die Szene legen und `target_group` (z. B. `pixel`) setzen. Dann bekommen alle Nodes in dieser Gruppe automatisch Pixelation (2D + 3D/GeometryInstance3D).
@@ -59,7 +59,7 @@ Wichtige Settings:
 - `contrast` / `brightness` / `saturation`
 - `scanline_strength`
 - `palette_texture` + `palette_size` + `palette_mode` (Luminanz oder Nearest-RGB Palette-Lookup)
-- **Drawn-Filter:** `drawn_enabled`, `drawn_mode` (`Sketch`/`Ink`/`Comic`), `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink`, `drawn_edge_threshold`, `drawn_wobble`, `drawn_comic_bands`, `drawn_mono`, `drawn_detail`, `drawn_contrast`
+- **Drawn-Filter:** `drawn_enabled`, `drawn_mode` (`Sketch`/`Ink`/`Comic`/`Woodcut`/`Chalk`/`Mosaic`/`Glass`/`Pointillism`/`Crayon`/`Blueprint`/`Risograph`/`Stained`), `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink`, `drawn_edge_threshold`, `drawn_wobble`, `drawn_comic_bands`, `drawn_mono`, `drawn_detail`, `drawn_contrast`, `drawn_random`, `drawn_seed`
 - **Newspaper-Filter:** `newspaper_enabled`, `newspaper_strength`, `newspaper_scale`, `newspaper_contrast`, `newspaper_mono`, `newspaper_paper`, `newspaper_angle`, `newspaper_color`, `newspaper_invert`, `newspaper_dot_softness`, `newspaper_ink_strength`, `newspaper_background` (Halftone/Zeitungs-Look)
 - **Watercolor/Paint-Filter:** `watercolor_enabled`, `watercolor_strength`, `watercolor_bleed`, `watercolor_paper`, `watercolor_grain`, `watercolor_edge`, `watercolor_saturation`, `watercolor_detail`, `watercolor_lighten`
 - **CRT/VFX:** `crt_enabled`, `crt_strength`, `crt_chromatic`, `crt_vignette`, `crt_noise`

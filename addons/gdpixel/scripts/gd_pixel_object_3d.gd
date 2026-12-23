@@ -251,7 +251,7 @@ func _apply_viewport_settings() -> void:
 @export_group("Drawn Filter")
 @export var drawn_enabled: bool = false:
 	set(v): drawn_enabled = v; _apply_post_process()
-@export_enum("Sketch", "Ink", "Comic") var drawn_mode: int = 0:
+@export_enum("Sketch", "Ink", "Comic", "Woodcut", "Chalk", "Mosaic", "Glass", "Pointillism", "Crayon", "Blueprint", "Risograph", "Stained") var drawn_mode: int = 0:
 	set(v): drawn_mode = v; _sync_post_process()
 @export_range(0.0, 2.0, 0.01) var drawn_strength: float = 1.0:
 	set(v): drawn_strength = v; _sync_post_process()
@@ -277,6 +277,10 @@ func _apply_viewport_settings() -> void:
 	set(v): drawn_detail = v; _sync_post_process()
 @export_range(0.0, 3.0, 0.01) var drawn_contrast: float = 1.0:
 	set(v): drawn_contrast = v; _sync_post_process()
+@export_range(0.0, 1.0, 0.01) var drawn_random: float = 0.45:
+	set(v): drawn_random = v; _sync_post_process()
+@export_range(0.0, 999.0, 1.0) var drawn_seed: float = 0.0:
+	set(v): drawn_seed = v; _sync_post_process()
 
 @export_group("Newspaper Filter")
 @export var newspaper_enabled: bool = false:
@@ -378,6 +382,8 @@ func _sync_post_process() -> void:
 	_post_material.set_shader_parameter("drawn_mono", drawn_mono)
 	_post_material.set_shader_parameter("drawn_detail", drawn_detail)
 	_post_material.set_shader_parameter("drawn_contrast", drawn_contrast)
+	_post_material.set_shader_parameter("drawn_random", drawn_random)
+	_post_material.set_shader_parameter("drawn_seed", drawn_seed)
 	_post_material.set_shader_parameter("newspaper_enabled", newspaper_enabled)
 	_post_material.set_shader_parameter("newspaper_strength", newspaper_strength)
 	_post_material.set_shader_parameter("newspaper_scale", newspaper_scale)

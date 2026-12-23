@@ -43,8 +43,9 @@ uniform int palette_mode : hint_range(0, 1) = 0;
 // Hand-drawn/sketch filter.
 uniform bool drawn_enabled = false;
 uniform float drawn_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
-// 0 = Sketch, 1 = Ink, 2 = Comic.
-uniform int drawn_mode : hint_range(0, 2) = 0;
+// Style: 0 Sketch, 1 Ink, 2 Comic, 3 Woodcut, 4 Chalk, 5 Mosaic, 6 Glass,
+// 7 Pointillism, 8 Crayon, 9 Blueprint, 10 Risograph, 11 Stained Glass.
+uniform int drawn_mode : hint_range(0, 11) = 0;
 uniform float drawn_outline : hint_range(0.0, 4.0, 0.01) = 1.2;
 uniform float drawn_hatch : hint_range(0.0, 2.0, 0.01) = 0.8;
 uniform float drawn_hatch_scale : hint_range(1.0, 64.0, 0.5) = 16.0;
@@ -56,6 +57,8 @@ uniform int drawn_comic_bands : hint_range(2, 12) = 4;
 uniform bool drawn_mono = false;
 uniform float drawn_detail : hint_range(0.0, 1.0, 0.01) = 0.35;
 uniform float drawn_contrast : hint_range(0.0, 3.0, 0.01) = 1.0;
+uniform float drawn_random : hint_range(0.0, 1.0, 0.01) = 0.45;
+uniform float drawn_seed : hint_range(0.0, 999.0, 1.0) = 0.0;
 
 uniform bool newspaper_enabled = false;
 uniform float newspaper_strength : hint_range(0.0, 2.0, 0.01) = 1.0;
@@ -162,8 +165,8 @@ void fragment() {
 	float silhouette = smoothstep(0.52, 0.92, rim);
 
 	if (drawn_enabled) {
-		float er = (drawn_mode == 2) ? (1.28 + 0.36 * clamp(drawn_outline, 0.0, 2.0)) : (1.02 + 0.30 * clamp(drawn_outline, 0.0, 2.0));
-		float wob_amt = (drawn_mode == 2) ? 0.0 : drawn_wobble * 2.0;
+		float er = (drawn_mode == 2) ? (1.28 + 0.36 * clamp(drawn_outline, 0.0, 2.0)) : (1.15 + 0.32 * clamp(drawn_outline, 0.0, 2.0));
+		float wob_amt = (drawn_mode == 0 || drawn_mode == 1) ? drawn_wobble * 2.0 : 0.0;
 		vec2 wob_uv = FRAGCOORD.xy / (9.0 * res_scale);
 		vec2 wob = vec2(vnoise(wob_uv + vec2(3.1, 7.4)), vnoise(wob_uv + vec2(11.7, 2.3))) - 0.5;
 		vec2 suv = uv + wob * tex_step * wob_amt;
@@ -180,16 +183,10 @@ void fragment() {
 		float edge_contour = max(contour_signal(cc, ctl, cn, ctr, cw, ce, cbl, cs, cbr), silhouette * 1.15);
 		float strength = clamp(drawn_strength, 0.0, 1.0);
 		float mono = drawn_mono ? 1.0 : 0.0;
-		vec3 result = final_rgb;
-		if (drawn_mode == 2) {
-			float cboost = 1.0 + (drawn_contrast - 1.0) * 1.1 + 0.10 * clamp(drawn_strength, 0.0, 2.0);
-			float sboost = 1.08 + 0.08 * clamp(drawn_strength, 0.0, 2.0);
-			result = gdp_comic(final_rgb, edge_contour, float(drawn_comic_bands), sboost, cboost, drawn_outline, drawn_edge_threshold, drawn_detail, mono);
-		} else if (drawn_mode == 1) {
-			result = gdp_ink(final_rgb, edge_contour, p, drawn_outline, drawn_hatch, drawn_hatch_scale, drawn_edge_threshold, drawn_ink, drawn_paper, drawn_contrast, mono);
-		} else {
-			result = gdp_sketch(final_rgb, edge_contour, p, drawn_outline, drawn_hatch, drawn_hatch_scale, drawn_edge_threshold, drawn_ink, drawn_paper, drawn_contrast, mono);
-		}
+		vec3 result = gdp_drawn_style(drawn_mode, final_rgb, edge_contour, p,
+			drawn_outline, drawn_hatch, drawn_hatch_scale, drawn_edge_threshold,
+			drawn_ink, drawn_paper, drawn_contrast, float(drawn_comic_bands), drawn_detail,
+			drawn_strength, mono, clamp(drawn_random, 0.0, 1.0), drawn_seed);
 		final_rgb = mix(final_rgb, result, strength);
 	}
 
