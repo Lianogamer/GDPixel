@@ -163,17 +163,20 @@ void fragment() {
 		vec2 wob = (vec2(wn, wn2) - 0.5) * texel * (2.0 + drawn_wobble * 3.0) * drawn_strength;
 		vec2 suv = clamp(UV + wob, 0.0, 1.0);
 
-		float tl = luminance(texture(TEXTURE, clamp(suv + texel * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
-		float  l = luminance(texture(TEXTURE, clamp(suv + texel * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
-		float bl = luminance(texture(TEXTURE, clamp(suv + texel * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
-		float  t = luminance(texture(TEXTURE, clamp(suv + texel * vec2( 0.0, -1.0), 0.0, 1.0)).rgb);
-		float  b = luminance(texture(TEXTURE, clamp(suv + texel * vec2( 0.0,  1.0), 0.0, 1.0)).rgb);
-		float tr = luminance(texture(TEXTURE, clamp(suv + texel * vec2( 1.0, -1.0), 0.0, 1.0)).rgb);
-		float  r = luminance(texture(TEXTURE, clamp(suv + texel * vec2( 1.0,  0.0), 0.0, 1.0)).rgb);
-		float br = luminance(texture(TEXTURE, clamp(suv + texel * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
-		float gx = -tl - 2.0*l - bl + tr + 2.0*r + br;
-		float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
-		float edge_raw = sqrt(gx*gx + gy*gy);
+		float edge_raw = 0.0;
+		if (drawn_outline > 0.001) {
+			float tl = luminance(texture(TEXTURE, clamp(suv + texel * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
+			float  l = luminance(texture(TEXTURE, clamp(suv + texel * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
+			float bl = luminance(texture(TEXTURE, clamp(suv + texel * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
+			float  t = luminance(texture(TEXTURE, clamp(suv + texel * vec2( 0.0, -1.0), 0.0, 1.0)).rgb);
+			float  b = luminance(texture(TEXTURE, clamp(suv + texel * vec2( 0.0,  1.0), 0.0, 1.0)).rgb);
+			float tr = luminance(texture(TEXTURE, clamp(suv + texel * vec2( 1.0, -1.0), 0.0, 1.0)).rgb);
+			float  r = luminance(texture(TEXTURE, clamp(suv + texel * vec2( 1.0,  0.0), 0.0, 1.0)).rgb);
+			float br = luminance(texture(TEXTURE, clamp(suv + texel * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
+			float gx = -tl - 2.0*l - bl + tr + 2.0*r + br;
+			float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
+			edge_raw = sqrt(gx*gx + gy*gy);
+		}
 		float edge = clamp(smoothstep(drawn_edge_threshold, drawn_edge_threshold + 0.25, edge_raw) * drawn_outline * drawn_strength, 0.0, 1.0);
 
 		float lum = luminance(final_rgb);

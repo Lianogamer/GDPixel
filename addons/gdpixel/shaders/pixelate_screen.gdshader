@@ -136,13 +136,22 @@ float hash21(vec2 p) {
 }
 
 void fragment() {
+	vec4 original = texture(screen_texture, SCREEN_UV);
+	bool do_pixel = pixel_size > 1.001;
+	bool do_color = color_steps > 0;
+	bool do_adjust = abs(contrast - 1.0) > 0.001 || abs(brightness) > 0.001 || abs(saturation - 1.0) > 0.001;
+	bool do_scan = scanline_strength > 0.001;
+	bool do_fx = drawn_enabled || newspaper_enabled || watercolor_enabled || crt_enabled || use_palette;
+	// Fast path when no effect is active.
+	if (!do_pixel && !do_color && !do_adjust && !do_scan && !do_fx) {
+		COLOR = original;
+	} else {
+
 	vec2 tex_size = vec2(textureSize(screen_texture, 0));
 	vec2 px = max(pixel_size, 1.0) / tex_size;
-
 	vec2 snapped_uv = floor(SCREEN_UV / px) * px + px * 0.5;
 	snapped_uv = clamp(snapped_uv, vec2(0.0), vec2(1.0));
-
-	vec4 col = texture(screen_texture, snapped_uv);
+	vec4 col = do_pixel ? texture(screen_texture, snapped_uv) : original;
 
 	if (color_steps > 0) {
 		float steps = float(color_steps);
@@ -192,18 +201,21 @@ void fragment() {
 		vec2 wob = (vec2(wn, wn2) - 0.5) * texel * (2.0 + drawn_wobble * 3.0) * drawn_strength;
 		vec2 suv = clamp(SCREEN_UV + wob, 0.0, 1.0);
 
-		// Edge detection (Sobel).
-		float tl = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
-		float  l = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
-		float bl = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
-		float  t = luminance(texture(screen_texture, clamp(suv + texel * vec2( 0.0, -1.0), 0.0, 1.0)).rgb);
-		float  b = luminance(texture(screen_texture, clamp(suv + texel * vec2( 0.0,  1.0), 0.0, 1.0)).rgb);
-		float tr = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0, -1.0), 0.0, 1.0)).rgb);
-		float  r = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0,  0.0), 0.0, 1.0)).rgb);
-		float br = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
-		float gx = -tl - 2.0*l - bl + tr + 2.0*r + br;
-		float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
-		float edge_raw = sqrt(gx*gx + gy*gy);
+		// Edge detection (Sobel) only when outline is used.
+		float edge_raw = 0.0;
+		if (drawn_outline > 0.001) {
+			float tl = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
+			float  l = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
+			float bl = luminance(texture(screen_texture, clamp(suv + texel * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
+			float  t = luminance(texture(screen_texture, clamp(suv + texel * vec2( 0.0, -1.0), 0.0, 1.0)).rgb);
+			float  b = luminance(texture(screen_texture, clamp(suv + texel * vec2( 0.0,  1.0), 0.0, 1.0)).rgb);
+			float tr = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0, -1.0), 0.0, 1.0)).rgb);
+			float  r = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0,  0.0), 0.0, 1.0)).rgb);
+			float br = luminance(texture(screen_texture, clamp(suv + texel * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
+			float gx = -tl - 2.0*l - bl + tr + 2.0*r + br;
+			float gy = -tl - 2.0*t - tr + bl + 2.0*b + br;
+			edge_raw = sqrt(gx*gx + gy*gy);
+		}
 		float edge = clamp(smoothstep(drawn_edge_threshold, drawn_edge_threshold + 0.25, edge_raw) * drawn_outline * drawn_strength, 0.0, 1.0);
 
 		float lum = luminance(final_rgb);
@@ -334,21 +346,19 @@ void fragment() {
 		float n = hash21(FRAGCOORD.xy) * 6.28318;
 		vec2 jitter = vec2(cos(n), sin(n)) * px1 * watercolor_bleed;
 		vec3 c0 = texture(screen_texture, clamp(SCREEN_UV + jitter, 0.0, 1.0)).rgb;
-		vec3 c1 = texture(screen_texture, clamp(SCREEN_UV + jitter * 0.5 + vec2(px1.x, 0.0) * watercolor_bleed, 0.0, 1.0)).rgb;
-		vec3 c2 = texture(screen_texture, clamp(SCREEN_UV - jitter * 0.5 + vec2(-px1.x, px1.y) * watercolor_bleed, 0.0, 1.0)).rgb;
-		vec3 c3 = texture(screen_texture, clamp(SCREEN_UV + vec2(0.0, -px1.y) * watercolor_bleed, 0.0, 1.0)).rgb;
-		vec3 bleed = (c0 * 0.4 + c1 * 0.2 + c2 * 0.2 + c3 * 0.2);
+		vec3 c1 = texture(screen_texture, clamp(SCREEN_UV - jitter + vec2(px1.x, -px1.y) * watercolor_bleed * 0.5, 0.0, 1.0)).rgb;
+		vec3 c2 = texture(screen_texture, clamp(SCREEN_UV + vec2(-jitter.y, jitter.x) * 0.7, 0.0, 1.0)).rgb;
+		vec3 bleed = (c0 * 0.5 + c1 * 0.25 + c2 * 0.25);
 		float lumw = luminance(bleed);
-		bleed = mix(bleed, vec3(lumw), 0.08);
 		float l2 = dot(bleed, vec3(0.2126,0.7152,0.0722));
 		bleed = mix(vec3(l2), bleed, watercolor_saturation);
 		float edgew = abs(luminance(c1) - luminance(c2));
-		bleed *= 1.0 - clamp(edgew * watercolor_edge * 2.5, 0.0, 0.35);
-		float paperw = 1.0 - (hash21(FRAGCOORD.xy * 0.7) - 0.5) * watercolor_paper * 0.35;
-		bleed *= paperw;
-		bleed += (hash21(FRAGCOORD.xy + 13.1) - 0.5) * watercolor_grain * 0.15;
-		bleed = clamp(bleed, vec3(0.0), vec3(1.0));
-		final_rgb = mix(final_rgb, bleed, clamp(watercolor_strength, 0.0, 1.0));
+		bleed *= 1.0 - clamp(edgew * watercolor_edge * 2.0, 0.0, 0.3);
+		float paperw = 1.0 - (hash21(FRAGCOORD.xy * 0.7) - 0.5) * watercolor_paper * 0.25;
+		bleed = bleed * paperw + watercolor_lighten;
+		bleed += (hash21(FRAGCOORD.xy + 13.1) - 0.5) * watercolor_grain * 0.12;
+		bleed = mix(bleed, final_rgb, watercolor_detail * 0.3);
+		final_rgb = mix(final_rgb, clamp(bleed, vec3(0.0), vec3(1.0)), clamp(watercolor_strength, 0.0, 1.0));
 	}
 
 	if (crt_enabled) {
@@ -366,5 +376,6 @@ void fragment() {
 		final_rgb = clamp(final_rgb, vec3(0.0), vec3(1.0));
 	}
 
-	COLOR = mix(original, vec4(final_rgb, original.a), mix_amount);
+		COLOR = mix(original, vec4(final_rgb, original.a), mix_amount);
+	}
 }
