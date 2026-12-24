@@ -1617,20 +1617,30 @@ vec3 gdp_cardboard(vec3 base, float edge, vec2 p, vec2 vp, float outline, float 
 	vec2 vps = max(vp, vec2(1.0));
 	float minv = min(vps.x, vps.y);
 
-	// --- Kraft paper base: warm tan; the image is printed onto it ----------
-	float lum = clamp((luminance(base) - 0.5) * contrast + 0.5, 0.0, 1.0);
-	float lift = pow(lum, 0.60);
-	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
-	vec3 ink_brown = vec3(0.27, 0.17, 0.08);
-	vec3 kraft_mid = vec3(0.72, 0.53, 0.30);
-	vec3 kraft_light = vec3(0.91, 0.78, 0.55);
-	vec3 paper = mix(ink_brown, kraft_mid, smoothstep(0.0, 0.42, lift));
-	paper = mix(paper, kraft_light, smoothstep(0.42, 0.92, lift));
-	// Printed ink: keeps the picture hue but faded into the kraft board.
-	vec3 printed = clamp(base * vec3(1.06, 0.92, 0.70) + vec3(0.035, 0.025, 0.005), 0.0, 1.0);
-	float ink_amt = mix(0.24, 0.50, smoothstep(0.08, 0.75, lum));
-	ink_amt *= 0.78 + 0.22 * hsv.y;
-	vec3 col = mix(paper, printed, ink_amt);
+	// --- Kraft paper base: warm tan board with the image printed as ink ----
+	// Bright or saturated pixels deposit coloured ink; near-black pixels leave
+	// the bare kraft board showing, so dark scenes (e.g. neon menus) become a
+	// readable print on cardboard instead of a muddy dark sheet.
+	vec3 art = clamp((base - 0.5) * contrast + 0.5, 0.0, 1.0);
+	vec3 hsv = rgb2hsv(art);
+	float val = hsv.z;
+	float paper_tone = 0.5 + 0.5 * vnoise(q * 0.0022 + seed * 0.73 + 4.0);
+	vec3 paper = mix(vec3(0.74, 0.57, 0.35), vec3(0.84, 0.68, 0.46), paper_tone);
+	// Ink coverage: how much pigment sits on the board.
+	float cov = smoothstep(0.50, 0.88, val);
+	// Mid-tone colours print with their hue; neutral greys stay bare board.
+	cov = max(cov, smoothstep(0.14, 0.46, val) * smoothstep(0.32, 0.68, hsv.y));
+	// Saturated deep colours still print (e.g. dark purple button panels).
+	cov = max(cov, smoothstep(0.45, 0.90, hsv.y) * smoothstep(0.05, 0.22, val) * 0.62);
+	// Dark neutral lineart on contours keeps its ink instead of vanishing.
+	float dark_line = smoothstep(0.16, 0.52, edge) * (1.0 - smoothstep(0.10, 0.35, val)) * (1.0 - smoothstep(0.35, 0.70, hsv.y));
+	cov = max(cov, dark_line * 0.85);
+	// Printed ink: keep the artwork hue vivid, warmed slightly by the board.
+	vec3 ink = clamp(art * 1.08 + vec3(0.02, 0.016, 0.008), 0.0, 1.0);
+	ink = mix(ink, ink * vec3(1.02, 0.96, 0.86), 0.32);
+	// Light inks become creamy on kraft instead of pure white.
+	ink = mix(ink, ink * vec3(1.0, 0.96, 0.86), smoothstep(0.72, 1.0, val) * 0.35);
+	vec3 col = mix(paper, ink, clamp(cov, 0.0, 1.0) * 0.96);
 
 	// --- Shared noise fields ----------------------------------------------
 	float grain = vnoise(q * 0.62);
@@ -1660,9 +1670,9 @@ vec3 gdp_cardboard(vec3 base, float edge, vec2 p, vec2 vp, float outline, float 
 	col *= 0.94 + 0.12 * fibre;
 	// Recycled pulp flecks (organic specks, kept sparse so text stays clean).
 	float fleck = vnoise(q * 0.58 + 23.0);
-	col = mix(col, vec3(0.30, 0.19, 0.09), smoothstep(0.80, 0.90, fleck) * 0.42);
+	col = mix(col, vec3(0.30, 0.19, 0.09), smoothstep(0.82, 0.91, fleck) * 0.34);
 	float fleck_l = vnoise(q * 0.50 + 71.0);
-	col = mix(col, vec3(0.97, 0.90, 0.74), smoothstep(0.82, 0.92, fleck_l) * 0.40);
+	col = mix(col, vec3(0.97, 0.90, 0.74), smoothstep(0.85, 0.94, fleck_l) * 0.26);
 
 	// --- Scuffs, stains and sparse wear lines -------------------------------
 	float grime = smoothstep(0.55, 0.86, vnoise(q * 0.006 + 3.0));
@@ -1704,14 +1714,13 @@ vec3 gdp_cardboard(vec3 base, float edge, vec2 p, vec2 vp, float outline, float 
 		col *= 1.0 - smoothstep(0.030, 0.0, crack) * crack_zone * broken * 0.30;
 	}
 
-	// --- Packing tape: wide yellowed strip along a top/bottom seam ----------
-	float tside = step(0.5, hash21(vec2(seed, 2.9)));
-	float ty_rel = mix(mix(0.11, 0.19, hash21(vec2(seed, 1.3))), mix(0.81, 0.89, hash21(vec2(seed, 1.3))), tside);
+	// --- Packing tape: wide yellowed strip along the bottom seam ------------
+	float ty_rel = mix(0.885, 0.928, hash21(vec2(seed, 1.3)));
 	float ta = (hash21(vec2(seed, 6.3)) - 0.5) * 0.07;
 	float tc = cos(ta);
 	float ts = sin(ta);
 	vec2 tr = vec2(p.x * tc + p.y * ts, -p.x * ts + p.y * tc);
-	float tape_half = 0.046 * vps.y;
+	float tape_half = 0.043 * vps.y;
 	float tape_y = ty_rel * vps.y;
 	float dy = abs(tr.y - tape_y);
 	if (dy < tape_half + 8.0) {
