@@ -1607,65 +1607,201 @@ vec3 gdp_punchcard(vec3 base, vec2 p, float contrast, float rnd, float seed, flo
 }
 
 
-// Cardboard: kraft-paper print with corrugated flutes, creases, tape and
-// frayed/torn edges that expose the corrugated inner layer.
-vec3 gdp_cardboard(vec3 base, float edge, vec2 p, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
-	vec2 q = p + vec2(seed * 5.7, seed * 3.1);
-	float lum = luminance(base);
-	lum = clamp((lum - 0.5) * contrast + 0.5, 0.0, 1.0);
+// Cardboard: kraft liner with corrugated flutes showing through, a torn
+// corner exposing the inner flutes, packing tape, fold creases, scuffs, pulp
+// flecks and worn/frayed contour edges. `vp` is the nominal viewport size in
+// the same space as `p`, so large features scale with the screen.
+vec3 gdp_cardboard(vec3 base, float edge, vec2 p, vec2 vp, float outline, float edge_threshold, float hatch_scale, float contrast, float rnd, float seed, float mono) {
+	// Bounded seed-shifted coordinates so noise stays precise for any seed.
+	vec2 q = p + vec2(fract(seed * 0.131) * 97.0, fract(seed * 0.217) * 89.0);
+	vec2 vps = max(vp, vec2(1.0));
+	float minv = min(vps.x, vps.y);
+
+	// --- Kraft paper base: warm tan; the image is printed onto it ----------
+	float lum = clamp((luminance(base) - 0.5) * contrast + 0.5, 0.0, 1.0);
+	float lift = pow(lum, 0.60);
 	vec3 hsv = rgb2hsv(clamp(base, 0.0, 1.0));
-	// Kraft paper tone, warmed by the picture hue.
-	vec3 kraft = mix(vec3(0.55, 0.40, 0.22), vec3(0.90, 0.77, 0.55), smoothstep(0.05, 0.95, lum));
-	kraft = mix(kraft, hsv2rgb(vec3(hsv.x, hsv.y * 0.45, luminance(kraft))), 0.20);
-	// The picture is printed on the cardboard with slightly worn ink.
-	vec3 print_col = mix(base * vec3(0.95, 0.82, 0.62), kraft, 0.25);
-	vec3 col = mix(kraft, print_col, 0.62);
-	// Corrugated flutes (fine ridges, direction re-rolled by the seed).
-	float flute_ang = (hash21(vec2(seed, 4.1)) - 0.5) * 0.4;
-	float fc = cos(flute_ang);
-	float fs = sin(flute_ang);
-	vec2 fq = vec2(q.x * fc + q.y * fs, -q.x * fs + q.y * fc);
-	float flute = sin((fq.y + fbm2(q * 0.02) * 10.0) * 2.8);
-	col *= 0.94 + 0.10 * flute;
-	// Paper fibers.
-	col *= 0.93 + 0.14 * vnoise(vec2(q.x * 0.55, q.y * 0.08) + seed);
-	col *= 0.96 + 0.08 * vnoise(q * 0.35);
-	// Creases / bent cardboard: thin fold lines, no bulky highlights.
-	float crease_n = fbm2(q * 0.004 + seed * 2.0);
-	col *= 1.0 - smoothstep(0.010, 0.0, abs(crease_n - 0.5)) * 0.10;
-	col += vec3(0.030, 0.025, 0.015) * smoothstep(0.004, 0.0, abs(crease_n - 0.508)) * 0.6;
-	// Yellowed, glossy packing tape.
-	float ta = hash21(vec2(seed, 6.3)) * 3.14159;
-	vec2 tr = vec2(q.x * cos(ta) + q.y * sin(ta), -q.x * sin(ta) + q.y * cos(ta));
-	float tape_band = smoothstep(38.0, 34.0, abs(tr.y - (hash21(vec2(seed, 2.9)) - 0.5) * 240.0));
-	float tape_len = smoothstep(170.0, 140.0, abs(tr.x - (hash21(vec2(seed, 8.1)) - 0.5) * 260.0));
-	float tape = tape_band * tape_len;
-	col = mix(col, col * vec3(1.08, 1.05, 0.84) + vec3(0.07, 0.06, 0.02), tape * 0.55);
-	col += vec3(0.12) * tape * pow(max(sin(tr.y * 0.5 + tr.x * 0.2), 0.0), 6.0) * 0.5;
-	// Scuffs and dirt.
-	float dirt = smoothstep(0.55, 0.85, fbm2(q * 0.02 + 9.0)) * 0.20;
-	col = mix(col, vec3(0.30, 0.20, 0.12), dirt);
-	// Small crushed dents.
-	float dent_n = fbm2(q * 0.012 + 4.0);
-	col *= 1.0 - smoothstep(0.012, 0.0, abs(dent_n - 0.55)) * 0.08;
-	// Frayed / torn edges: the top layer is ripped away and exposes the
-	// corrugated inner layer, with a ragged rim and a soft shadow.
-	float rag = (vnoise(q * 0.45) - 0.5) * 0.10 + (vnoise(q * 0.12 + 3.0) - 0.5) * 0.16;
+	vec3 ink_brown = vec3(0.27, 0.17, 0.08);
+	vec3 kraft_mid = vec3(0.72, 0.53, 0.30);
+	vec3 kraft_light = vec3(0.91, 0.78, 0.55);
+	vec3 paper = mix(ink_brown, kraft_mid, smoothstep(0.0, 0.42, lift));
+	paper = mix(paper, kraft_light, smoothstep(0.42, 0.92, lift));
+	// Printed ink: keeps the picture hue but faded into the kraft board.
+	vec3 printed = clamp(base * vec3(1.06, 0.92, 0.70) + vec3(0.035, 0.025, 0.005), 0.0, 1.0);
+	float ink_amt = mix(0.24, 0.50, smoothstep(0.08, 0.75, lum));
+	ink_amt *= 0.78 + 0.22 * hsv.y;
+	vec3 col = mix(paper, printed, ink_amt);
+
+	// --- Shared noise fields ----------------------------------------------
+	float grain = vnoise(q * 0.62);
+	float fine = vnoise(q * 2.05 + 5.0);
+	float mott = vnoise(q * 0.004 + 11.0);
+	float warp = (vnoise(vec2(q.x * 0.004, q.y * 0.006) + seed * 0.37) - 0.5) * 0.022 * minv;
+
+	// --- Corrugated flutes: parallel ribs of the inner layer ---------------
+	float fang = (hash21(vec2(seed, 4.1)) - 0.5) * 0.52;
+	float fc = cos(fang);
+	float fs = sin(fang);
+	vec2 fq = vec2(p.x * fc + p.y * fs, -p.x * fs + p.y * fc);
+	// Pressed ribs: fixed pitch with a slight wobble along the flutes.
+	float phase = (fq.y + warp) * 0.66 + sin(fq.x * 0.011 + seed * 0.7) * 1.0;
+	float rib = sin(phase);
+	// Some areas show the flutes strongly, others are glued flatter.
+	float rib_gain = 0.40 + 0.60 * smoothstep(0.22, 0.78, vnoise(vec2(fq.x * 0.0028, fq.y * 0.0032) + seed * 0.71));
+	col *= 1.0 + rib * 0.060 * rib_gain;
+	col += vec3(0.070, 0.058, 0.036) * smoothstep(0.40, 0.95, rib) * rib_gain;
+	col *= 1.0 - smoothstep(0.40, 0.95, -rib) * 0.090 * rib_gain;
+
+	// --- Paper fibres, pulp flecks and mottling -----------------------------
+	col *= 0.94 + 0.12 * mott;
+	col *= 0.95 + 0.10 * grain;
+	col *= 0.975 + 0.05 * fine;
+	float fibre = vnoise(vec2(fq.x * 0.045, fq.y * 0.42) + seed * 0.13);
+	col *= 0.94 + 0.12 * fibre;
+	// Recycled pulp flecks (organic specks, kept sparse so text stays clean).
+	float fleck = vnoise(q * 0.58 + 23.0);
+	col = mix(col, vec3(0.30, 0.19, 0.09), smoothstep(0.80, 0.90, fleck) * 0.42);
+	float fleck_l = vnoise(q * 0.50 + 71.0);
+	col = mix(col, vec3(0.97, 0.90, 0.74), smoothstep(0.82, 0.92, fleck_l) * 0.40);
+
+	// --- Scuffs, stains and sparse wear lines -------------------------------
+	float grime = smoothstep(0.55, 0.86, vnoise(q * 0.006 + 3.0));
+	col = mix(col, col * vec3(0.80, 0.74, 0.66), grime * 0.38);
+	float wear = smoothstep(0.60, 0.88, vnoise(q * 0.009 + 31.0));
+	col = mix(col, col + vec3(0.11, 0.095, 0.065), wear * 0.34);
+	float sa = 0.25 + hash21(vec2(seed, 5.7)) * 2.4;
+	float sc_c = cos(sa);
+	float sc_s = sin(sa);
+	vec2 sr = vec2(p.x * sc_c + p.y * sc_s, -p.x * sc_s + p.y * sc_c);
+	float s_line = abs(vnoise(vec2(sr.x * 0.030, sr.y * 1.15) + seed * 0.53) - 0.5);
+	float s_len = smoothstep(0.60, 0.86, vnoise(vec2(sr.x * 0.0035, sr.y * 0.018) + seed * 0.97));
+	col = mix(col, vec3(0.34, 0.24, 0.13), smoothstep(0.038, 0.0, s_line) * s_len * 0.32);
+	col += vec3(0.12, 0.10, 0.07) * smoothstep(0.028, 0.0, abs(vnoise(vec2(sr.x * 0.05 + 13.0, sr.y * 1.05) + seed * 1.31) - 0.5)) * s_len * 0.55;
+
+	// --- Big fold creases: bent board faces, dark grooves, pale fibers ------
+	for (int i = 0; i < 2; i++) {
+		float fi = float(i);
+		// i = 0 vertical fold, i = 1 horizontal fold.
+		vec2 pc = (i == 0) ? vec2(p.x, p.y) : vec2(p.y, p.x);
+		vec2 vc = (i == 0) ? vec2(vps.x, vps.y) : vec2(vps.y, vps.x);
+		float pos = mix(0.34, 0.66, hash21(vec2(seed + fi * 2.3, 7.1))) * vc.x;
+		float other = pc.y;
+		float wob = sin(other * 0.007 + seed * 0.91 + fi * 2.3) * 0.010 * minv
+			+ (vnoise(vec2(other * 0.012, fi * 9.0) + seed * 0.41) - 0.5) * 0.016 * minv;
+		float d = pc.x - pos + wob;
+		float broken = 0.55 + 0.45 * vnoise(vec2(other * 0.022 + fi * 5.0, seed * 0.63));
+		// Gentle bend shading: one face slightly lit, the other slightly darker.
+		float bend = smoothstep(0.10 * minv, 0.0, abs(d)) * ((d > 0.0) ? 1.0 : -1.0);
+		col *= 1.0 + bend * 0.055 * broken;
+		// Dark pressed groove.
+		col *= 1.0 - smoothstep(2.4, 0.0, abs(d)) * 0.34 * broken;
+		// Whitened/broken fibers right beside the groove.
+		float fib_wave = 0.45 + 0.55 * vnoise(vec2(other * 0.085, fi * 3.0) + seed * 1.7);
+		col += vec3(0.22, 0.18, 0.115) * smoothstep(2.2, 0.25, abs(d - 2.7)) * broken * fib_wave;
+		// Short hairline cracks branching off the fold.
+		float crack = abs(vnoise(vec2(other * 0.12 + fi * 7.0, d * 0.28) + seed * 2.1) - 0.5);
+		float crack_zone = smoothstep(0.16 * minv, 30.0, abs(d)) * (1.0 - smoothstep(0.16 * minv, 0.22 * minv, abs(d)));
+		col *= 1.0 - smoothstep(0.030, 0.0, crack) * crack_zone * broken * 0.30;
+	}
+
+	// --- Packing tape: wide yellowed strip along a top/bottom seam ----------
+	float tside = step(0.5, hash21(vec2(seed, 2.9)));
+	float ty_rel = mix(mix(0.11, 0.19, hash21(vec2(seed, 1.3))), mix(0.81, 0.89, hash21(vec2(seed, 1.3))), tside);
+	float ta = (hash21(vec2(seed, 6.3)) - 0.5) * 0.07;
+	float tc = cos(ta);
+	float ts = sin(ta);
+	vec2 tr = vec2(p.x * tc + p.y * ts, -p.x * ts + p.y * tc);
+	float tape_half = 0.046 * vps.y;
+	float tape_y = ty_rel * vps.y;
+	float dy = abs(tr.y - tape_y);
+	if (dy < tape_half + 8.0) {
+		float tape = 1.0 - smoothstep(tape_half - 1.2, tape_half + 1.0, dy);
+		if (tape > 0.001) {
+			vec3 under = col;
+			float ul = luminance(under);
+			// Hazy translucent film: lifts, desaturates and yellows the board.
+			vec3 film = mix(under, vec3(ul) * vec3(1.06, 1.02, 0.84), 0.42);
+			film *= vec3(1.05, 1.02, 0.86);
+			film += vec3(0.055, 0.048, 0.020);
+			// Long wrinkles / trapped air streaks along the strip.
+			float wr = vnoise(vec2(tr.x * 0.013, tr.y * 0.50) + seed * 1.7) - 0.5;
+			film *= 1.0 + wr * 0.20;
+			film += vec3(0.075, 0.070, 0.045) * smoothstep(0.06, 0.26, wr);
+			// A few soft air bubbles.
+			float bub = smoothstep(0.70, 0.86, vnoise(vec2(tr.x * 0.030, tr.y * 0.22) + seed * 4.3));
+			film += vec3(0.085, 0.078, 0.050) * bub * 0.7;
+			col = mix(col, film, tape * 0.64);
+			// Diagonal glossy reflection band.
+			float gloss = pow(max(0.0, sin(tr.x * 0.012 + tr.y * 0.10 + seed * 2.0)), 12.0);
+			col += vec3(0.16, 0.15, 0.11) * tape * gloss * 0.85;
+			// Second thinner specular line near the strip edge.
+			float gloss2 = smoothstep(2.2, 0.0, abs(dy - tape_half * 0.55)) * smoothstep(0.35, 0.65, vnoise(vec2(tr.x * 0.02, 2.0)));
+			col += vec3(0.12, 0.11, 0.08) * tape * gloss2 * 0.55;
+		}
+		// Crisp tape edges: contact shadow outside, bright rim inside.
+		float rim_dark = smoothstep(tape_half - 0.5, tape_half + 1.0, dy) * (1.0 - smoothstep(tape_half + 2.6, tape_half + 4.8, dy));
+		float rim_lite = smoothstep(tape_half - 3.6, tape_half - 1.4, dy) * (1.0 - smoothstep(tape_half - 1.0, tape_half + 0.6, dy));
+		col *= 1.0 - rim_dark * 0.30;
+		col += vec3(0.25, 0.22, 0.15) * rim_lite * 0.60;
+	}
+
+	// --- Torn corner exposing the corrugated core ---------------------------
+	float corner = floor(hash21(vec2(seed, 9.7)) * 4.0);
+	vec2 cp = p;
+	if (corner == 1.0 || corner == 3.0) cp.x = vps.x - cp.x;
+	if (corner >= 2.0) cp.y = vps.y - cp.y;
+	float tear_sz = mix(0.20, 0.29, hash21(vec2(seed, 5.1))) * minv;
+	float along = cp.x - cp.y;
+	float wob2 = (vnoise(vec2(along * 0.022, seed * 3.1)) - 0.5) * tear_sz * 0.42
+		+ (vnoise(vec2(along * 0.090, seed * 7.7)) - 0.5) * tear_sz * 0.11
+		+ sin(along * 0.040 + seed * 4.0) * tear_sz * 0.045;
+	float inside = tear_sz + wob2 - (cp.x + cp.y);
+	if (inside > -22.0) {
+		float core_mask = smoothstep(0.0, 2.0, inside);
+		// Inner corrugated medium: rows of flutes with rounded highlights.
+		float ribc = 0.5 + 0.5 * sin(phase * 1.04 + 0.6);
+		vec3 core = mix(vec3(0.34, 0.22, 0.10), vec3(0.94, 0.83, 0.60), ribc);
+		core = mix(core, vec3(1.0, 0.92, 0.74), pow(ribc, 6.0) * 0.55);
+		core *= 0.93 + 0.11 * grain;
+		core *= 0.94 + 0.10 * vnoise(q * 0.30 + 4.0);
+		// Shadow cast by the lifted liner onto the flutes near the rip.
+		float sh = smoothstep(0.0, 2.0, inside) * (1.0 - smoothstep(2.0, 0.075 * minv, inside));
+		core *= 1.0 - sh * 0.45;
+		// Frayed pale paper rim just outside the rip, with ragged width.
+		float fray_n = vnoise(vec2(along * 0.16, seed * 5.3)) * 0.65 + vnoise(vec2(along * 0.55, inside * 0.10) + seed * 2.2) * 0.35;
+		float rim_w = 2.5 + 8.0 * fray_n;
+		float rim = smoothstep(-rim_w - 1.5, -rim_w * 0.35, inside) * (1.0 - smoothstep(-0.2, 1.6, inside));
+		// Contact shadow on the liner just outside the frayed rim.
+		float outer_sh = smoothstep(-rim_w - 9.0, -rim_w - 3.0, inside) * (1.0 - smoothstep(-rim_w - 2.0, -rim_w, inside));
+		col *= 1.0 - outer_sh * 0.26;
+		vec3 fray_col = mix(vec3(0.86, 0.75, 0.54), vec3(0.985, 0.93, 0.80), vnoise(vec2(along * 0.14, seed) * 7.0));
+		col = mix(col, fray_col, rim * 0.72);
+		// Exposed flutes.
+		col = mix(col, core, core_mask);
+		// Loose pale fibers crossing the torn edge.
+		float thread = smoothstep(0.70, 0.90, vnoise(vec2(along * 0.09, inside * 0.22) + seed * 3.7));
+		float tband = smoothstep(-7.0, -1.0, inside) * (1.0 - smoothstep(1.5, 8.0, inside));
+		col = mix(col, vec3(0.98, 0.92, 0.78), thread * tband * 0.40);
+	}
+
+	// --- Frayed contour edges: worn print exposing pale fibers --------------
+	float rag = (vnoise(q * 0.30) - 0.5) * 0.10 + (vnoise(q * 0.07 + 3.0) - 0.5) * 0.16;
 	float e = edge + rag;
-	float th = 0.08 + clamp(edge_threshold, 0.0, 1.0) * 0.40;
-	float tear = smoothstep(th, th + 0.05, e) * clamp(outline, 0.0, 2.0);
-	float ridge = 0.5 + 0.5 * sin((q.x * 0.9 + q.y * 0.9) + fbm2(q * 0.05) * 3.0);
-	vec3 inner = mix(vec3(0.32, 0.20, 0.08), vec3(1.0, 0.90, 0.70), ridge);
-	col = mix(col, inner, clamp(tear, 0.0, 0.95));
-	float rim = smoothstep(th, th + 0.03, e) * (1.0 - smoothstep(th + 0.06, th + 0.14, e));
-	col = mix(col, vec3(0.96, 0.87, 0.70), rim * 0.45);
-	col = mix(col, vec3(0.20, 0.13, 0.07), smoothstep(th + 0.14, th + 0.30, e) * 0.45);
+	float th = 0.20 + clamp(edge_threshold, 0.0, 1.0) * 0.35;
+	float gate = smoothstep(0.50, 0.74, vnoise(q * 0.032 + 7.0));
+	float tear = smoothstep(th, th + 0.08, e) * gate * clamp(outline, 0.0, 2.0) * 0.8;
+	if (tear > 0.001) {
+		float rib_e = 0.5 + 0.5 * sin(phase * 1.08);
+		vec3 core_e = mix(vec3(0.42, 0.28, 0.14), vec3(0.95, 0.84, 0.63), rib_e);
+		col = mix(col, core_e, clamp(tear, 0.0, 0.66));
+	}
+
 	if (mono > 0.5) col = vec3(luminance(col));
 	return clamp(col, 0.0, 1.0);
 }
 
 // Unified dispatch for every drawn/print style used by all three shaders.
-vec3 gdp_drawn_style(int mode, vec3 base, float edge, vec2 p,
+vec3 gdp_drawn_style(int mode, vec3 base, float edge, vec2 p, vec2 vp,
 	float outline, float hatch, float hatch_scale, float edge_threshold,
 	float ink_amt, float paper, float contrast, float bands, float detail,
 	float strength, float mono, float rnd, float seed) {
@@ -1762,6 +1898,6 @@ vec3 gdp_drawn_style(int mode, vec3 base, float edge, vec2 p,
 	} else if (mode == 44) {
 		return gdp_punchcard(base, p, contrast, rnd, seed, mono);
 	} else {
-		return gdp_cardboard(base, edge, p, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
+		return gdp_cardboard(base, edge, p, vp, outline, edge_threshold, hatch_scale, contrast, rnd, seed, mono);
 	}
 }

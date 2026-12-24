@@ -185,7 +185,8 @@ void fragment() {
 		float edge_contour = max(contour_signal(cc, ctl, cn, ctr, cw, ce, cbl, cs, cbr), silhouette * 1.15);
 		float strength = clamp(drawn_strength, 0.0, 1.0);
 		float mono = drawn_mono ? 1.0 : 0.0;
-		vec3 result = gdp_drawn_style(drawn_mode, final_rgb, edge_contour, p,
+		vec2 vp = VIEWPORT_SIZE / res_scale;
+		vec3 result = gdp_drawn_style(drawn_mode, final_rgb, edge_contour, p, vp,
 			drawn_outline, drawn_hatch, drawn_hatch_scale, drawn_edge_threshold,
 			drawn_ink, drawn_paper, drawn_contrast, float(drawn_comic_bands), drawn_detail,
 			drawn_strength, mono, clamp(drawn_random, 0.0, 1.0), drawn_seed);

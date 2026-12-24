@@ -66,7 +66,7 @@ Wichtige Settings:
 - `contrast` / `brightness` / `saturation`
 - `scanline_strength`
 - `palette_texture` + `palette_size` + `palette_mode` (Luminanz oder Nearest-RGB Palette-Lookup)
-- **Drawn-Filter:** `drawn_enabled`, `drawn_mode` (45 Styles, siehe `GDShader`-Tabelle), `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink`, `drawn_edge_threshold`, `drawn_wobble`, `drawn_comic_bands`, `drawn_mono`, `drawn_detail`, `drawn_contrast`, `drawn_random`, `drawn_seed`
+- **Drawn-Filter:** `drawn_enabled`, `drawn_mode` (46 Styles / 0-45, inkl. Cardboard, siehe `GDShader`-Tabelle), `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink`, `drawn_edge_threshold`, `drawn_wobble`, `drawn_comic_bands`, `drawn_mono`, `drawn_detail`, `drawn_contrast`, `drawn_random`, `drawn_seed`
 - **Newspaper-Filter:** `newspaper_enabled`, `newspaper_strength`, `newspaper_scale`, `newspaper_contrast`, `newspaper_mono`, `newspaper_paper`, `newspaper_angle`, `newspaper_color`, `newspaper_invert`, `newspaper_dot_softness`, `newspaper_ink_strength`, `newspaper_background` (Halftone/Zeitungs-Look)
 - **Watercolor/Paint-Filter:** `watercolor_enabled`, `watercolor_strength`, `watercolor_bleed`, `watercolor_paper`, `watercolor_grain`, `watercolor_edge`, `watercolor_saturation`, `watercolor_detail`, `watercolor_lighten`
 - **CRT/VFX:** `crt_enabled`, `crt_strength`, `crt_chromatic`, `crt_vignette`, `crt_noise`
