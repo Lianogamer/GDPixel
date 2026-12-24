@@ -67,6 +67,7 @@ Wichtige Settings:
 - `scanline_strength`
 - `palette_texture` + `palette_size` + `palette_mode` (Luminanz oder Nearest-RGB Palette-Lookup)
 - **Drawn-Filter:** `drawn_enabled`, `drawn_mode` (46 Styles / 0-45, inkl. Cardboard, siehe `GDShader`-Tabelle), `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink`, `drawn_edge_threshold`, `drawn_wobble`, `drawn_comic_bands`, `drawn_mono`, `drawn_detail`, `drawn_contrast`, `drawn_random`, `drawn_seed`
+- **Cardboard-Filter:** eigene `cardboard_*`-Optionen (Paletten, Papier-/Klebe-/Stempel-/Label-Farben, Fl?ten, Falten, Tape, Riss, Abnutzung, Cutout, Schatten, Stempel, Versandlabel, Regenbogen) ? siehe Abschnitt ?Cardboard-Stil?
 - **Newspaper-Filter:** `newspaper_enabled`, `newspaper_strength`, `newspaper_scale`, `newspaper_contrast`, `newspaper_mono`, `newspaper_paper`, `newspaper_angle`, `newspaper_color`, `newspaper_invert`, `newspaper_dot_softness`, `newspaper_ink_strength`, `newspaper_background` (Halftone/Zeitungs-Look)
 - **Watercolor/Paint-Filter:** `watercolor_enabled`, `watercolor_strength`, `watercolor_bleed`, `watercolor_paper`, `watercolor_grain`, `watercolor_edge`, `watercolor_saturation`, `watercolor_detail`, `watercolor_lighten`
 - **CRT/VFX:** `crt_enabled`, `crt_strength`, `crt_chromatic`, `crt_vignette`, `crt_noise`
@@ -124,10 +125,39 @@ Vorteil: 3D wird chunky gerendert, UI außerhalb von `GDPixelScene3D` bleibt sch
 - Global: `filter_strength` (0–2), `pattern_scale` (0.25–4) skaliert alle prozeduralen Muster
 - Custom-Layer: `pixelate_enabled`, `drawn_enabled`, `newspaper_enabled`, `watercolor_enabled`, `crt_enabled`
 - Stil-Parameter: `drawn_mode`, `drawn_strength`, `drawn_outline`, `drawn_hatch`, `drawn_hatch_scale`, `drawn_paper`, `drawn_ink`, `drawn_edge_threshold`, `drawn_wobble`, `drawn_comic_bands`, `drawn_mono`, `drawn_detail`, `drawn_contrast`, `drawn_random`, `drawn_seed`
+- Cardboard (nur bei Filter `Cardboard` sichtbar): `cardboard_palette`, `cardboard_base_color`, `cardboard_piece_color`, `cardboard_ink_color`, `cardboard_single_ink_color`, `cardboard_tape_color`, `cardboard_stamp_color`, `cardboard_label_color`, `cardboard_ink_mode`, `cardboard_ink_strength`, `cardboard_flutes`, `cardboard_flute_scale`, `cardboard_flute_dir`, `cardboard_creases`, `cardboard_tape`, `cardboard_tape_width`, `cardboard_tear`, `cardboard_wear`, `cardboard_cutout`, `cardboard_shadow`, `cardboard_rainbow`, `cardboard_label`, `cardboard_stamp`, `cardboard_stamp_scale`
 - Watercolor: `watercolor_strength`, `watercolor_bleed`, `watercolor_paper`, `watercolor_grain`, `watercolor_edge`, `watercolor_saturation`, `watercolor_detail`, `watercolor_lighten`
 - Newspaper: `newspaper_strength`, `newspaper_scale`, `newspaper_contrast`, `newspaper_mono`, `newspaper_paper`, `newspaper_angle`, `newspaper_color`, `newspaper_invert`, `newspaper_dot_softness`, `newspaper_ink_strength`, `newspaper_background`, `newspaper_detail` (Text bleibt lesbar)
 - CRT: `crt_strength`, `crt_chromatic`, `crt_vignette`, `crt_noise`
 - Methoden: `next_filter()`, `previous_filter()`, `cycle_filter()`, `set_filter_by_name(name)`, `get_filter_name()`, `toggle_enabled()`, `set_enabled(bool)`
+
+### Cardboard-Stil (Filter `Cardboard` / `drawn_mode = 45`)
+
+Der Cardboard-Filter baut die Szene aus Wellpappe, aufgedruckten Farben, Cutout-St?cken mit Schattenkante, Klebeband, Falten, Rissen und Abnutzung. Alle Optionen gibt es auf `GDShader`, `GDPixelDrawn`, `GDPixelOverlay`, `GDPixel`, `GDPixelScene3D` und `GDPixelObject3D` als `cardboard_*`-Properties. Bei `GDShader` erscheinen sie nur, wenn Filter `Cardboard` aktiv ist.
+
+**Paletten (`cardboard_palette`, 0?17):**
+`0 Custom Colors`, `1 Kraft Classic`, `2 Dark Kraft`, `3 White / Ivory`, `4 Charcoal`, `5 Fire Red`, `6 Cobalt Blue`, `7 Forest Green`, `8 Sunflower Yellow`, `9 Tangerine Orange`, `10 Grape Purple`, `11 Bubblegum Pink`, `12 Ocean Teal`, `13 Recycled Grey`, `14 Vintage Sepia`, `15 Midnight Navy`, `16 Rainbow Board`, `17 Pastel Rainbow`.
+
+- Presets setzen Pappe, Cutout-St?ck, Tape, Ink-T?nung, Single-Ink-, Stempel- und Label-Farbe passend zur Palette.
+- `Custom Colors` (0) nutzt die Farbw?hler: `cardboard_base_color`, `cardboard_piece_color`, `cardboard_ink_color` (T?nung f?r Vollfarbe), `cardboard_single_ink_color` (f?r Single Ink), `cardboard_tape_color`, `cardboard_stamp_color`, `cardboard_label_color`.
+- `cardboard_rainbow` (0?1) mischt zus?tzlich einen Regenbogen-Verlauf in die Pappe (z. B. auf eine beliebige Palette).
+
+**Druck & Farbe:**
+- `cardboard_ink_mode`: `Full Color`, `Vivid Print` (kr?ftigere S?ttigung), `Pastel Print` (weicher, cremiger), `Single Ink` (Ein-Farb-Druck mit `cardboard_single_ink_color`).
+- `cardboard_ink_strength` (0?2): Deckkraft des Aufdrucks.
+- `cardboard_cutout` (0?1.5) und `cardboard_shadow` (0?1.5): St?rke von Cutout-Effekt, heller Schnittkante und Schlagschatten.
+
+**Pappe & Struktur:**
+- `cardboard_flutes` (0?2), `cardboard_flute_scale` (0.4?2.5), `cardboard_flute_dir` (`Auto (Seed)`, `Horizontal`, `Vertical`, `Diagonal`): Wellpappe-Rippen.
+- `cardboard_creases` (0?1.5): Knickfalten mit Schattierung und Faserbruch.
+- `cardboard_tear` (0?1.5): abgerissene Ecke mit sichtbarer Wellpappe (0 = aus).
+- `cardboard_wear` (0?2): Kratzer, Flecken, Staub und Papierflecken.
+
+**Klebeband, Label & Stempel:**
+- `cardboard_tape` (0?1.5) und `cardboard_tape_width` (0.4?2.0): Packband am unteren Rand.
+- `cardboard_label` (0?1): Versandlabel mit Barcode als Aufkleber in einer Ecke.
+- `cardboard_stamp`: `None`, `This Way Up` (Pfeile), `Fragile` (Glas), `Recycle` (Dreieck) ? aufgedruckter, abgenutzter Stempel; `cardboard_stamp_scale` (0.5?2.0) skaliert ihn.
+- `drawn_random` / `cardboard_rainbow` / `drawn_seed` (bzw. `randomness` / `random_seed` bei `GDPixelDrawn`) ?ndern die Verteilung von Falten, Riss, Tape und Stempel.
 
 ### `GDPixel` (universell, einfach)
 Ein Node zum „Dranhängen“. Funktioniert für:
