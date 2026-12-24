@@ -193,10 +193,25 @@ void fragment() {
 			float strength = clamp(drawn_strength, 0.0, 1.0);
 			float mono = drawn_mono ? 1.0 : 0.0;
 			vec2 vp = vec2(1.0) / max(SCREEN_PIXEL_SIZE, vec2(0.00001)) / res_scale;
+			vec4 cut = vec4(0.0);
+			if (drawn_mode == 45) {
+				float cm = gdp_cut_mask(cc);
+				float cm_ul = gdp_cut_mask(ctl);
+				float cm_dr = gdp_cut_mask(cbr);
+				float hi = cm * (1.0 - max(cm_ul, max(gdp_cut_mask(cn), gdp_cut_mask(cw))));
+				float lo = cm * (1.0 - max(cm_dr, max(gdp_cut_mask(cs), gdp_cut_mask(ce))));
+				vec2 sh = vec2(1.0) / vp;
+				float ms = gdp_cut_mask(texture(TEXTURE, clamp(suv - sh * vec2(3.5, 3.5), vec2(0.002), vec2(0.998))).rgb)
+					+ gdp_cut_mask(texture(TEXTURE, clamp(suv - sh * vec2(6.5, 6.5), vec2(0.002), vec2(0.998))).rgb)
+					+ gdp_cut_mask(texture(TEXTURE, clamp(suv - sh * vec2(9.5, 7.5), vec2(0.002), vec2(0.998))).rgb)
+					+ gdp_cut_mask(texture(TEXTURE, clamp(suv - sh * vec2(7.5, 9.5), vec2(0.002), vec2(0.998))).rgb);
+				float shadow = smoothstep(0.10, 0.65, ms * 0.25) * (1.0 - cm);
+				cut = vec4(cm, shadow, hi, lo);
+			}
 			vec3 result = gdp_drawn_style(drawn_mode, final_rgb, edge_contour, p, vp,
 				drawn_outline, drawn_hatch, drawn_hatch_scale, drawn_edge_threshold,
 				drawn_ink, drawn_paper, drawn_contrast, float(drawn_comic_bands), drawn_detail,
-				drawn_strength, mono, clamp(drawn_random, 0.0, 1.0), drawn_seed);
+				drawn_strength, mono, clamp(drawn_random, 0.0, 1.0), drawn_seed, cut);
 			final_rgb = mix(final_rgb, result, strength);
 		}
 
